@@ -367,7 +367,7 @@ Once training is complete, enter the required information and click the Analyze 
 📸 Screenshots
 
 ![Home](Home.png.png)
-![  Home1](Home1.png.png)
+![Home1](Home1.png.png)
 ![Home2](Home2.png.png)
 ![Home3](Home3.png.png)
 
