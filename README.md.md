@@ -272,7 +272,7 @@ Smartphone-Addiction-Predictor-ML/
 
 bash
 
-git clone YOUR\_GITHUB\_REPOSITORY\_URL
+git clone https://github.com/akshithabakshiganji-cmd/Smartphone-Addiction-Predictor-ML
 
 
 
