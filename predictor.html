@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Smartphone Addiction Predictor-ML</title>
+<link href="https://fonts.googleapis.com/css2?family=Clash+Display:wght@400;600;700&family=Satoshi:wght@300;400;500;700&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="dataset.js"></script>
+<script src="ml-engine.js"></script>
+<style>
+:root{--bg:#060810;--s1:#0d0f1a;--s2:#141726;--border:rgba(255,255,255,0.06);--a1:#4f6ef7;--a2:#e056a0;--a3:#34d399;--text:#dde1f5;--muted:#6b7194}
+*{margin:0;padding:0;box-sizing:border-box}body{background:var(--bg);color:var(--text);font-family:'Satoshi',sans-serif;min-height:100vh}
+body::before{content:'';position:fixed;inset:0;z-index:0;background-image:radial-gradient(ellipse 70% 40% at 10% 20%,rgba(79,110,247,.1) 0%,transparent 60%);pointer-events:none}
+nav{position:sticky;top:0;z-index:100;display:flex;align-items:center;justify-content:space-between;padding:18px 60px;background:rgba(6,8,16,.9);backdrop-filter:blur(24px);border-bottom:1px solid var(--border)}
+.logo{font-family:'Clash Display',sans-serif;font-size:1.2rem;font-weight:700;background:linear-gradient(135deg,var(--a1),var(--a2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;text-decoration:none}
+.nav-links{display:flex;gap:4px}.nav-links a{text-decoration:none;color:var(--muted);font-size:.875rem;padding:7px 14px;border-radius:8px;transition:all .2s}.nav-links a:hover{color:var(--text);background:var(--s2)}.nav-links a.active{color:var(--text)}
+.wrap{position:relative;z-index:1;max-width:900px;margin:0 auto;padding:56px 20px 100px}
+.pg-tag{font-size:.72rem;letter-spacing:.15em;text-transform:uppercase;color:var(--a2);margin-bottom:10px}
+.pg-title{font-family:'Clash Display',sans-serif;font-size:clamp(2rem,5vw,3rem);font-weight:700;margin-bottom:10px}
+.pg-sub{color:var(--muted);max-width:560px;line-height:1.6;margin-bottom:40px}
+.pbar-out{height:3px;background:var(--s2);border-radius:3px;margin-bottom:32px;overflow:hidden}.pbar-in{height:100%;background:linear-gradient(90deg,var(--a1),var(--a2));border-radius:3px;transition:width .5s ease;width:0%}
+.card{background:var(--s1);border:1px solid var(--border);border-radius:20px;padding:32px;margin-bottom:16px}
+.card-head{display:flex;align-items:center;gap:14px;margin-bottom:28px;padding-bottom:20px;border-bottom:1px solid var(--border)}
+.card-icon{width:44px;height:44px;border-radius:11px;background:linear-gradient(135deg,rgba(79,110,247,.2),rgba(224,86,160,.15));border:1px solid rgba(79,110,247,.2);display:flex;align-items:center;justify-content:center;font-size:1.2rem;flex-shrink:0}
+.card-label{font-family:'Clash Display',sans-serif;font-size:1rem;font-weight:600}.card-hint{color:var(--muted);font-size:.78rem;margin-top:3px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:20px}.fg{display:flex;flex-direction:column;gap:9px}.fg.full{grid-column:1/-1}
+label.flbl{font-size:.83rem;font-weight:500;display:flex;justify-content:space-between;align-items:center}.lh{color:var(--muted);font-size:.75rem;font-weight:400}
+input[type=range]{-webkit-appearance:none;width:100%;height:5px;background:var(--s2);border-radius:5px;outline:none;cursor:pointer}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border-radius:50%;background:linear-gradient(135deg,var(--a1),#3a56d4);box-shadow:0 0 12px rgba(79,110,247,.5);cursor:pointer;transition:transform .15s}
+input[type=range]::-webkit-slider-thumb:hover{transform:scale(1.25)}
+.rv{font-family:'Clash Display',sans-serif;font-size:1.5rem;font-weight:700;text-align:center;margin-top:6px;transition:color .3s}
+.rl{display:flex;justify-content:space-between;font-size:.7rem;color:var(--muted);margin-top:3px}
+.thresh-row{display:flex;align-items:center;justify-content:space-between;margin-top:8px;padding:8px 12px;background:var(--s2);border-radius:8px;font-size:.78rem;min-height:36px}
+.thresh-zone{display:flex;align-items:center;gap:6px;font-weight:600}.zone-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}.thresh-info{color:var(--muted);font-size:.7rem;text-align:right;max-width:55%}
+.feat-pct-bar{margin-top:8px}.fpb-label{display:flex;justify-content:space-between;font-size:.72rem;color:var(--muted);margin-bottom:5px}.fpb-track{height:5px;background:var(--s2);border-radius:5px;overflow:hidden}.fpb-fill{height:100%;border-radius:5px;transition:width .5s ease,background .5s ease}
+select,input[type=number]{background:var(--s2);border:1px solid var(--border);color:var(--text);font-family:'Satoshi',sans-serif;font-size:.9rem;padding:12px 14px;border-radius:10px;outline:none;transition:border-color .2s;width:100%;-webkit-appearance:none;appearance:none}
+select:focus,input[type=number]:focus{border-color:rgba(79,110,247,.5);box-shadow:0 0 0 3px rgba(79,110,247,.1)}select option{background:#141726}
+.rrow{display:flex;gap:8px}.rb{flex:1;display:flex;align-items:center;justify-content:center;gap:7px;padding:11px;background:var(--s2);border:1px solid var(--border);border-radius:10px;cursor:pointer;font-size:.85rem;transition:all .2s;user-select:none}
+.rb.sel{background:rgba(79,110,247,.15);border-color:rgba(79,110,247,.45);color:#a5b4ff}.rb:hover{border-color:rgba(79,110,247,.3)}
+.sub-row{text-align:center;margin-top:28px}
+.btn-go{background:linear-gradient(135deg,var(--a1),#3a56d4);color:#fff;border:none;font-family:'Satoshi',sans-serif;font-size:1rem;font-weight:600;padding:17px 52px;border-radius:12px;cursor:pointer;transition:all .3s;box-shadow:0 4px 32px rgba(79,110,247,.35)}
+.btn-go:hover{transform:translateY(-2px);box-shadow:0 8px 48px rgba(79,110,247,.5)}
+#tScreen{display:none}#tScreen.show{display:block}
+.tc{background:var(--s1);border:1px solid var(--border);border-radius:24px;padding:56px 40px;text-align:center}
+.tc-title{font-family:'Clash Display',sans-serif;font-size:1.8rem;font-weight:700;margin-bottom:12px}.tc-sub{color:var(--muted);margin-bottom:40px;line-height:1.6}
+.tp-out{height:8px;background:var(--s2);border-radius:8px;overflow:hidden;margin-bottom:16px}.tp-in{height:100%;background:linear-gradient(90deg,var(--a1),var(--a2));border-radius:8px;transition:width .4s ease;width:0%}
+.t-pct{font-family:'Clash Display',sans-serif;font-size:2.5rem;font-weight:700;color:var(--a1);margin-bottom:8px}.t-info{color:var(--muted);font-size:.85rem;margin-bottom:20px}
+.dots{display:flex;gap:5px;justify-content:center;flex-wrap:wrap;max-width:320px;margin:0 auto}
+.d{width:10px;height:10px;border-radius:50%;background:var(--s2);transition:background .3s}.d.done{background:var(--a1)}.d.act{background:var(--a2);box-shadow:0 0 8px var(--a2)}
+/* ── CHARTS SECTION ── */
+.charts-section{margin-bottom:28px}
+.charts-sec-title{font-family:'Clash Display',sans-serif;font-size:1.1rem;font-weight:700;margin-bottom:4px}
+.charts-sec-sub{color:var(--muted);font-size:.8rem;margin-bottom:20px;line-height:1.5}
+.charts-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.chart-card{background:var(--s2);border:1px solid var(--border);border-radius:14px;padding:22px}
+.chart-card.wide{grid-column:1/-1}
+.chart-card-title{font-family:'Clash Display',sans-serif;font-size:.9rem;font-weight:700;margin-bottom:4px}
+.chart-card-sub{color:var(--muted);font-size:.73rem;margin-bottom:16px}
+.chart-wrap.h200{height:200px;position:relative}
+.chart-wrap.h260{height:260px;position:relative}
+.chart-wrap.h300{height:300px;position:relative}
+#rScreen{display:none}
+.rc{background:var(--s1);border:2px solid var(--border);border-radius:24px;padding:52px 40px}
+.rc.add{border-color:rgba(248,113,113,.35)}.rc.safe{border-color:rgba(52,211,153,.35)}
+.verdict-top{text-align:center;margin-bottom:40px}.r-em{font-size:4rem;margin-bottom:16px}
+.r-v{font-family:'Clash Display',sans-serif;font-size:2rem;font-weight:700;margin-bottom:8px}.r-sub{color:var(--muted);line-height:1.6}
+.save-banner{background:rgba(52,211,153,.08);border:1px solid rgba(52,211,153,.3);border-radius:12px;padding:14px 20px;margin-bottom:24px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.save-text{font-size:.88rem;color:#34d399;font-weight:600}.save-sub{font-size:.74rem;color:var(--muted);margin-top:3px}
+.btn-view{background:rgba(79,110,247,.15);border:1px solid rgba(79,110,247,.3);color:#a5b4ff;font-family:'Satoshi',sans-serif;font-size:.82rem;font-weight:600;padding:8px 18px;border-radius:8px;cursor:pointer;transition:all .2s;text-decoration:none;display:inline-block}
+.btn-view:hover{background:rgba(79,110,247,.25)}
+.og-wrap{background:var(--s2);border-radius:16px;padding:24px;margin-bottom:28px}
+.og-lbl{font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:10px}
+.og-track{height:12px;background:var(--bg);border-radius:12px;overflow:hidden;margin-bottom:10px}
+.og-fill{height:100%;border-radius:12px;transition:width 1.6s cubic-bezier(.34,1.56,.64,1);width:0%}
+.og-pct{font-family:'Clash Display',sans-serif;font-size:2.2rem;font-weight:700}
+.m3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:28px}
+.mx{background:var(--s2);border:1px solid var(--border);border-radius:12px;padding:18px;text-align:center}
+.mx-v{font-family:'Clash Display',sans-serif;font-size:1.4rem;font-weight:700;margin-bottom:4px}.mx-l{color:var(--muted);font-size:.72rem}
+.sec-title{font-family:'Clash Display',sans-serif;font-size:1.1rem;font-weight:700;margin-bottom:4px}
+.sec-sub{color:var(--muted);font-size:.8rem;margin-bottom:20px;line-height:1.5}
+.tfreq-panel{background:var(--s2);border:1px solid rgba(79,110,247,.25);border-radius:18px;padding:28px;margin-bottom:28px}
+.tfreq-formula{background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:14px 18px;font-size:.82rem;color:var(--muted);margin-bottom:20px;font-family:monospace;line-height:1.8}
+.tfreq-formula span{color:#a5b4ff}
+.tfreq-total{display:flex;align-items:center;justify-content:space-between;background:linear-gradient(135deg,rgba(79,110,247,.12),rgba(224,86,160,.08));border:1px solid rgba(79,110,247,.3);border-radius:14px;padding:20px 24px;margin-bottom:20px;flex-wrap:wrap;gap:12px}
+.tfreq-total-lbl{font-size:.85rem;color:var(--muted)}.tfreq-total-lbl strong{display:block;font-family:'Clash Display',sans-serif;font-size:1rem;color:var(--text);margin-bottom:4px}
+.tfreq-num{font-family:'Clash Display',sans-serif;font-size:2.8rem;font-weight:700}
+.tt{width:100%;border-collapse:collapse;font-size:.79rem}
+.tt th{text-align:left;color:var(--muted);font-weight:500;padding:8px 10px;border-bottom:1px solid var(--border);font-size:.7rem;letter-spacing:.06em;text-transform:uppercase}
+.tt td{padding:10px;border-bottom:1px solid rgba(255,255,255,.03);vertical-align:middle}
+.tt tr:last-child td{border-bottom:none}.tt tr.ttr td{border-top:1px solid var(--border);padding-top:14px;font-weight:700;font-family:'Clash Display',sans-serif}
+.chip{display:inline-block;padding:2px 8px;border-radius:100px;font-size:.7rem;font-weight:600}
+.zone-section{margin-bottom:28px}
+.zc{background:var(--s2);border:1px solid var(--border);border-radius:14px;overflow:hidden;margin-bottom:12px}
+.zc-head{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid var(--border);flex-wrap:wrap;gap:8px}
+.zc-name{font-weight:600;font-size:.9rem}.zc-badge{font-size:.72rem;font-weight:700;padding:4px 10px;border-radius:100px}
+.zc-rows{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--border)}
+.zc-cell{background:var(--s2);padding:14px 12px;text-align:center}.zc-cell.active{background:rgba(79,110,247,.1)}
+.zc-n{font-size:.7rem;letter-spacing:.06em;text-transform:uppercase;margin-bottom:6px;font-weight:600}
+.zc-t{font-family:'Clash Display',sans-serif;font-size:1rem;font-weight:700;margin-bottom:4px}
+.zc-r{font-size:.7rem;color:var(--muted)}.zc-bar{height:4px;border-radius:4px;margin-top:8px}
+.fb-section{margin-bottom:28px}
+.fb-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.fb-card{background:var(--s2);border:1px solid var(--border);border-radius:14px;padding:18px;transition:border-color .25s}
+.fb-card:hover{border-color:rgba(79,110,247,.3)}
+.fb-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px;gap:8px}
+.fb-name{font-size:.83rem;font-weight:600}
+.fb-badge{font-size:.65rem;letter-spacing:.06em;text-transform:uppercase;padding:3px 9px;border-radius:100px;font-weight:600;flex-shrink:0}
+.bsafe{background:rgba(52,211,153,.15);color:#34d399}.bwarn{background:rgba(251,191,36,.15);color:#fbbf24}.bdanger{background:rgba(248,113,113,.15);color:#f87171}.binfo{background:rgba(79,110,247,.15);color:#818cf8}
+.fb-val{font-family:'Clash Display',sans-serif;font-size:1.3rem;font-weight:700;margin-bottom:6px}
+.fb-th{font-size:.72rem;color:var(--muted);margin-bottom:10px}
+.abt{height:7px;background:var(--bg);border-radius:7px;overflow:hidden;margin-bottom:6px}
+.abf{height:100%;border-radius:7px;transition:width 1.2s ease .3s}.apl{font-size:.72rem}
+.recs{margin-bottom:28px}
+.rh{font-family:'Clash Display',sans-serif;font-size:1.05rem;font-weight:700;margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid var(--border)}
+.ri{display:flex;align-items:flex-start;gap:12px;background:var(--s2);border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:10px;transition:border-color .2s}
+.ri:hover{border-color:rgba(79,110,247,.3)}.ri-i{font-size:1.2rem;flex-shrink:0}.ri-t{font-size:.87rem;line-height:1.5}
+.badge2{display:inline-block;font-size:.62rem;letter-spacing:.07em;text-transform:uppercase;padding:2px 7px;border-radius:100px;margin-left:8px;vertical-align:middle}
+.bh2{background:rgba(248,113,113,.15);color:#f87171}.bm2{background:rgba(251,191,36,.15);color:#fbbf24}.bl2{background:rgba(52,211,153,.15);color:#34d399}
+.btn-back{display:block;margin:28px auto 0;background:transparent;border:1px solid var(--border);color:var(--muted);font-family:'Satoshi',sans-serif;font-size:.9rem;padding:12px 28px;border-radius:10px;cursor:pointer;transition:all .2s}
+.btn-back:hover{color:var(--text);border-color:rgba(79,110,247,.4)}
+@media(max-width:640px){nav{padding:16px 20px}.grid2{grid-template-columns:1fr}.m3{grid-template-columns:1fr 1fr}.rc{padding:32px 18px}.tc{padding:40px 18px}.fb-grid{grid-template-columns:1fr}.zc-rows{grid-template-columns:1fr}.tfreq-total{flex-direction:column}.tt{font-size:.7rem}}
+</style>
+</head>
+<body>
+<nav>
+  <a href="index.html" class="logo">Smartphone Addiction Predictor-ML</a>
+  <div class="nav-links">
+    <a href="index.html">Home</a>
+    <a href="predictor.html" class="active">Predict</a>
+    <a href="reports.html">📋 Reports</a>
+    <a href="dashboard.html">Dashboard</a>
+  </div>
+</nav>
+<div class="wrap">
+  <div class="pg-tag">Neural Network · Threshold Frequency Analysis</div>
+  <h1 class="pg-title">Addiction Predictor</h1>
+  <p class="pg-sub">Fill in your habits. Get your full addiction analysis — saved automatically to your Reports page.</p>
+
+  <div id="tScreen">
+    <div class="tc">
+      <div style="font-size:3rem;margin-bottom:16px">🧠</div>
+      <div class="tc-title">Training Neural Network…</div>
+      <p class="tc-sub">One-time process. Learns from 7,500 records and saves to your browser.</p>
+      <div class="t-pct" id="tPct">0%</div><div class="t-info" id="tInfo">Starting…</div>
+      <div class="tp-out"><div class="tp-in" id="tFill"></div></div>
+      <div class="dots" id="dotWrap"></div>
+    </div>
+  </div>
+
+  <div id="fScreen" style="display:none">
+    <div class="pbar-out"><div class="pbar-in" id="pbar"></div></div>
+    <div class="card">
+      <div class="card-head"><div class="card-icon">👤</div><div><div class="card-label">Basic Information</div><div class="card-hint">Your demographics</div></div></div>
+      <div class="grid2">
+        <div class="fg"><label class="flbl">Age <span class="lh">years</span></label><input type="number" id="f_age" min="13" max="60" placeholder="e.g. 21" oninput="tick()"/></div>
+        <div class="fg"><label class="flbl">Gender</label><select id="f_gender" onchange="tick()"><option value="">— select —</option><option value="Male">Male</option><option value="Female">Female</option><option value="Other">Other / Prefer not to say</option></select></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><div class="card-icon">📱</div><div><div class="card-label">Screen Time</div><div class="card-hint">Data-driven thresholds from 7,500 users</div></div></div>
+      <div class="grid2">
+        <div class="fg full"><label class="flbl">Daily Screen Time <span class="lh">total hrs/day</span></label><input type="range" id="f_screen" min="3" max="12" step="0.5" value="6" oninput="US('screen',this.value)"/><div class="rv" id="rv_screen">6h</div><div class="rl"><span>3h</span><span>12h</span></div><div class="thresh-row" id="tr_screen"></div><div class="feat-pct-bar"><div class="fpb-label"><span>Addiction risk</span><span id="fp_screen">—</span></div><div class="fpb-track"><div class="fpb-fill" id="fb_screen"></div></div></div></div>
+        <div class="fg"><label class="flbl">Social Media <span class="lh">hrs/day</span></label><input type="range" id="f_social" min="0.5" max="6" step="0.5" value="2" oninput="US('social',this.value)"/><div class="rv" id="rv_social">2h</div><div class="thresh-row" id="tr_social"></div><div class="feat-pct-bar"><div class="fpb-label"><span>Addiction risk</span><span id="fp_social">—</span></div><div class="fpb-track"><div class="fpb-fill" id="fb_social"></div></div></div></div>
+        <div class="fg"><label class="flbl">Gaming <span class="lh">hrs/day</span></label><input type="range" id="f_gaming" min="0" max="4" step="0.5" value="1" oninput="US('gaming',this.value)"/><div class="rv" id="rv_gaming">1h</div><div class="thresh-row" id="tr_gaming"></div><div class="feat-pct-bar"><div class="fpb-label"><span>Addiction risk</span><span id="fp_gaming">—</span></div><div class="fpb-track"><div class="fpb-fill" id="fb_gaming"></div></div></div></div>
+        <div class="fg"><label class="flbl">Work / Study <span class="lh">hrs/day</span></label><input type="range" id="f_work" min="0" max="8" step="0.5" value="3" oninput="US('work',this.value)"/><div class="rv" id="rv_work">3h</div><div class="thresh-row" id="tr_work"></div><div class="feat-pct-bar"><div class="fpb-label"><span>Addiction risk</span><span id="fp_work">—</span></div><div class="fpb-track"><div class="fpb-fill" id="fb_work"></div></div></div></div>
+        <div class="fg"><label class="flbl">Weekend Screen <span class="lh">hrs/day</span></label><input type="range" id="f_weekend" min="3.5" max="15" step="0.5" value="7" oninput="US('weekend',this.value)"/><div class="rv" id="rv_weekend">7h</div><div class="thresh-row" id="tr_weekend"></div><div class="feat-pct-bar"><div class="fpb-label"><span>Addiction risk</span><span id="fp_weekend">—</span></div><div class="fpb-track"><div class="fpb-fill" id="fb_weekend"></div></div></div></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><div class="card-icon">🔔</div><div><div class="card-label">Phone Behaviour</div><div class="card-hint">Notifications, unlocks &amp; sleep</div></div></div>
+      <div class="grid2">
+        <div class="fg"><label class="flbl">Notifications / Day <span class="lh">approx.</span></label><input type="range" id="f_notif" min="20" max="250" step="5" value="100" oninput="US('notif',this.value)"/><div class="rv" id="rv_notif">100</div><div class="rl"><span>20</span><span>250</span></div><div class="thresh-row" id="tr_notif"></div><div class="feat-pct-bar"><div class="fpb-label"><span>Addiction risk</span><span id="fp_notif">—</span></div><div class="fpb-track"><div class="fpb-fill" id="fb_notif"></div></div></div></div>
+        <div class="fg"><label class="flbl">App Opens / Day <span class="lh">approx.</span></label><input type="range" id="f_opens" min="15" max="180" step="5" value="80" oninput="US('opens',this.value)"/><div class="rv" id="rv_opens">80</div><div class="rl"><span>15</span><span>180</span></div><div class="thresh-row" id="tr_opens"></div><div class="feat-pct-bar"><div class="fpb-label"><span>Addiction risk</span><span id="fp_opens">—</span></div><div class="fpb-track"><div class="fpb-fill" id="fb_opens"></div></div></div></div>
+        <div class="fg full"><label class="flbl">Sleep Hours / Night <span class="lh">hrs</span></label><input type="range" id="f_sleep" min="4.5" max="9" step="0.5" value="7" oninput="US('sleep',this.value)"/><div class="rv" id="rv_sleep">7h</div><div class="rl"><span>4.5h (poor)</span><span>9h (great)</span></div><div class="thresh-row" id="tr_sleep"></div><div class="feat-pct-bar"><div class="fpb-label"><span>Addiction risk</span><span id="fp_sleep">—</span></div><div class="fpb-track"><div class="fpb-fill" id="fb_sleep"></div></div></div></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><div class="card-icon">🧘</div><div><div class="card-label">Wellbeing &amp; Impact</div><div class="card-hint">Stress &amp; academic effects</div></div></div>
+      <div class="grid2">
+        <div class="fg"><label class="flbl">Stress Level</label><select id="f_stress" onchange="tick()"><option value="">— select —</option><option value="Low">😌 Low— Generally relaxed</option><option value="Medium">😐 Medium— Sometimes stressed</option><option value="High">😰 High— Frequently stressed</option></select></div>
+        <div class="fg"><label class="flbl">Phone affects Studies / Work?</label><div class="rrow"><div class="rb" id="rb_n" onclick="pickImpact('No')">✅ No</div><div class="rb" id="rb_y" onclick="pickImpact('Yes')">⚠️ Yes</div></div></div>
+      </div>
+    </div>
+    <div class="sub-row"><button class="btn-go" onclick="doPredict()">🧠 Analyze &amp; Get Full Breakdown</button></div>
+  </div>
+
+  <div id="rScreen" style="display:none">
+    <div class="rc" id="rCard">
+      <div class="verdict-top"><div class="r-em" id="rEmoji"></div><div class="r-v" id="rVerdict"></div><div class="r-sub" id="rSub"></div></div>
+      <div class="save-banner"><div><div class="save-text">✅ Report Saved Automatically</div><div class="save-sub" id="saveSub"></div></div><a href="reports.html" class="btn-view">📋 View All Reports →</a></div>
+      <div class="og-wrap"><div class="og-lbl">Overall Addiction Confidence — Neural Network Output</div><div class="og-track"><div class="og-fill" id="ogFill"></div></div><div class="og-pct" id="ogPct"></div></div>
+      <div class="m3">
+        <div class="mx"><div class="mx-v" id="mRisk"></div><div class="mx-l">Overall Risk /100</div></div>
+        <div class="mx"><div class="mx-v" id="mLvl"></div><div class="mx-l">Addiction Level</div></div>
+        <div class="mx"><div class="mx-v" id="mAcc"></div><div class="mx-l">Model Accuracy</div></div>
+      </div>
+
+      <!-- ══ GRAPHICAL CHARTS ══ -->
+      <div class="charts-section">
+        <div class="charts-sec-title">📊 Graphical Analysis of Your Results</div>
+        <div class="charts-sec-sub">Visual breakdown of your addiction confidence, per-feature risk, how your values compare to dataset averages, and your full behavioral profile.</div>
+        <div class="charts-grid">
+
+          <!-- Chart 1: Doughnut — Overall Confidence -->
+          <div class="chart-card">
+            <div class="chart-card-title">Overall Addiction Confidence</div>
+            <div class="chart-card-sub">Neural Network output — how likely you are addicted</div>
+            <div class="chart-wrap h200"><canvas id="chartDonut"></canvas></div>
+          </div>
+
+          <!-- Chart 2: Horizontal Bar — Per-feature risk % -->
+          <div class="chart-card">
+            <div class="chart-card-title">Per-Feature Risk Contribution</div>
+            <div class="chart-card-sub">How much each behavior contributes to your addiction risk %</div>
+            <div class="chart-wrap h200"><canvas id="chartFeatureRisk"></canvas></div>
+          </div>
+
+          <!-- Chart 3: Grouped Bar — Your values vs dataset averages -->
+          <div class="chart-card wide">
+            <div class="chart-card-title">Your Values vs Dataset Averages</div>
+            <div class="chart-card-sub">Blue = your value &nbsp;|&nbsp; Green = Non-Addicted avg &nbsp;|&nbsp; Red = Addicted avg &nbsp;|&nbsp; Dashed line = Threshold</div>
+            <div class="chart-wrap h300"><canvas id="chartComparison"></canvas></div>
+          </div>
+
+        </div>
+      </div>
+      <div class="tfreq-panel">
+        <div class="sec-title">🔢 Total Threshold Frequency</div>
+        <p class="sec-sub">Formula: Threshold = (Mean of Non-Addicted + Mean of Addicted) ÷ 2 — like your professor's pass/fail mark concept.</p>
+        <div class="tfreq-formula"><span>Formula:</span> Threshold(feature) = ( Mean_NotAddicted + Mean_Addicted ) / 2<br/><span>Example:</span> Screen Time = ( 5.157 + 8.468 ) / 2 = <span>6.812 hrs</span><br/><span>Dataset Total:</span> Sum of all 9 feature thresholds = <span>288.732</span></div>
+        <div class="tfreq-total"><div class="tfreq-total-lbl"><strong>Your Total Threshold Score</strong>Sum of your 9 feature values vs dataset threshold sum (288.73)</div><div class="tfreq-num" id="tfreqNum">—</div></div>
+        <table class="tt"><thead><tr><th>Feature</th><th>Formula Applied</th><th>Threshold</th><th>Your Value</th><th>Status</th></tr></thead><tbody id="ttBody"></tbody></table>
+      </div>
+      <div class="zone-section">
+        <div class="sec-title">📊 Low / Medium / High Zone Analysis</div>
+        <p class="sec-sub">Each feature split into 3 zones with threshold frequency, addiction rate, and user count. Your zone is highlighted.</p>
+        <div id="zoneCards"></div>
+      </div>
+      <div class="fb-section">
+        <div class="sec-title">🃏 Feature-by-Feature Breakdown</div>
+        <p class="sec-sub" style="margin-bottom:16px">Each feature's zone, threshold, and addiction risk contribution.</p>
+        <div class="fb-grid" id="fbGrid"></div>
+      </div>
+      <div class="recs"><div class="rh">💡 Personalized Recommendations</div><div id="recList"></div></div>
+      <button class="btn-back" onclick="goBack()">← Analyze Again</button>
+    </div>
+  </div>
+</div>
+
+<script>
+window.onload=function(){
+var HK='phonecheck_history_v2';
+var FT={screen:{label:'Daily Screen Time',unit:'h',na:5.157,a:8.468,thresh:6.812},social:{label:'Social Media',unit:'h',na:2.252,a:3.695,thresh:2.974},gaming:{label:'Gaming Hours',unit:'h',na:1.999,a:2.020,thresh:2.010},work:{label:'Work/Study Hours',unit:'h',na:3.240,a:3.244,thresh:3.242},sleep:{label:'Sleep Hours',unit:'h',na:6.667,a:6.767,thresh:6.717},notif:{label:'Notifications/Day',unit:'',na:134.326,a:134.229,thresh:134.277},opens:{label:'App Opens/Day',unit:'',na:97.000,a:98.176,thresh:97.588},weekend:{label:'Weekend Screen',unit:'h',na:6.895,a:10.214,thresh:8.554},age:{label:'Age',unit:'yrs',na:26.535,a:26.583,thresh:26.559}};
+var TOTAL_DT=288.732;
+var ZD=[
+  {key:'screen',label:'Daily Screen Time',unit:'h',zones:[{name:'Low',range:'< 5h',thresh:3.979,rate:36.2,users:1678,color:'#34d399'},{name:'Medium',range:'5–7h',thresh:5.974,rate:48.5,users:1622,color:'#fbbf24'},{name:'High',range:'> 7h',thresh:8.568,rate:93.2,users:4200,color:'#f87171'}],gi:function(v){return v<5?0:v<7?1:2;}},
+  {key:'social',label:'Social Media Hours',unit:'h',zones:[{name:'Low',range:'< 3h',thresh:1.762,rate:53.5,users:3374,color:'#34d399'},{name:'Medium',range:'3–5h',thresh:3.827,rate:77.0,users:2716,color:'#fbbf24'},{name:'High',range:'> 5h',thresh:5.499,rate:100,users:1410,color:'#f87171'}],gi:function(v){return v<3?0:v<5?1:2;}},
+  {key:'weekend',label:'Weekend Screen Time',unit:'h',zones:[{name:'Low',range:'< 6h',thresh:5.146,rate:35.9,users:1071,color:'#34d399'},{name:'Medium',range:'6–9h',thresh:7.498,rate:48.2,users:2475,color:'#fbbf24'},{name:'High',range:'> 9h',thresh:10.619,rate:94.3,users:3954,color:'#f87171'}],gi:function(v){return v<6?0:v<9?1:2;}},
+  {key:'sleep',label:'Sleep Hours/Night',unit:'h',zones:[{name:'High Risk',range:'< 6h',thresh:5.252,rate:68.8,users:2474,color:'#f87171'},{name:'Medium',range:'6–7h',thresh:6.495,rate:71.5,users:1748,color:'#fbbf24'},{name:'Low Risk',range:'> 7h',thresh:7.976,rate:71.9,users:3278,color:'#34d399'}],gi:function(v){return v<6?0:v<7?1:2;}},
+  {key:'notif',label:'Notifications/Day',unit:'',zones:[{name:'Low',range:'< 80',thresh:49.21,rate:71.1,users:1973,color:'#34d399'},{name:'Medium',range:'80–150',thresh:114.77,rate:70.6,users:2270,color:'#fbbf24'},{name:'High',range:'> 150',thresh:199.24,rate:70.7,users:3257,color:'#f87171'}],gi:function(v){return v<80?0:v<150?1:2;}},
+  {key:'opens',label:'App Opens/Day',unit:'',zones:[{name:'Low',range:'< 60',thresh:36.32,rate:70.9,users:2031,color:'#34d399'},{name:'Medium',range:'60–100',thresh:79.20,rate:69.7,users:1785,color:'#fbbf24'},{name:'High',range:'> 100',thresh:140.51,rate:71.2,users:3684,color:'#f87171'}],gi:function(v){return v<60?0:v<100?1:2;}},
+  {key:'gaming',label:'Gaming Hours',unit:'h',zones:[{name:'Low',range:'< 2h',thresh:1.003,rate:70.0,users:3661,color:'#34d399'},{name:'Medium',range:'2–3h',thresh:2.495,rate:72.1,users:1977,color:'#fbbf24'},{name:'High',range:'> 3h',thresh:3.498,rate:70.9,users:1862,color:'#f87171'}],gi:function(v){return v<2?0:v<3?1:2;}},
+  {key:'work',label:'Work/Study Hours',unit:'h',zones:[{name:'Low',range:'< 2h',thresh:1.239,rate:70.8,users:2084,color:'#fb923c'},{name:'Medium',range:'2–5h',thresh:3.484,rate:70.8,users:3996,color:'#34d399'},{name:'High',range:'> 5h',thresh:5.492,rate:70.6,users:1420,color:'#818cf8'}],gi:function(v){return v<2?0:v<5?1:2;}}
+];
+var TH={screen:{unit:'h',zones:[{max:5,l:'Safe',c:'#34d399',r:36},{max:7,l:'Moderate',c:'#fbbf24',r:49},{max:9,l:'High Risk',c:'#fb923c',r:83},{max:999,l:'Severe',c:'#f87171',r:100}],tip:'Threshold: >7h → 82.8% addicted'},social:{unit:'h',zones:[{max:3,l:'Safe',c:'#34d399',r:54},{max:5,l:'High Risk',c:'#fb923c',r:77},{max:999,l:'Severe',c:'#f87171',r:100}],tip:'Threshold: >3h → 77% addicted'},gaming:{unit:'h',zones:[{max:2,l:'Safe',c:'#34d399',r:40},{max:3,l:'Moderate',c:'#fbbf24',r:60},{max:999,l:'High Risk',c:'#fb923c',r:75}],tip:'Threshold: >2h/day'},work:{unit:'h',zones:[{max:2,l:'Unproductive',c:'#fb923c',r:68},{max:5,l:'Balanced',c:'#34d399',r:38},{max:999,l:'Productive',c:'#818cf8',r:25}],tip:'2–5h/day is healthy'},weekend:{unit:'h',zones:[{max:6,l:'Safe',c:'#34d399',r:36},{max:9,l:'Moderate',c:'#fbbf24',r:48},{max:12,l:'High Risk',c:'#fb923c',r:91},{max:999,l:'Severe',c:'#f87171',r:100}],tip:'Threshold: >9h → 91% addicted'},notif:{unit:'',zones:[{max:80,l:'Low',c:'#34d399',r:40},{max:150,l:'Moderate',c:'#fbbf24',r:60},{max:200,l:'High',c:'#fb923c',r:75},{max:999,l:'Very High',c:'#f87171',r:88}],tip:'Threshold: >150/day'},opens:{unit:'',zones:[{max:60,l:'Low',c:'#34d399',r:38},{max:100,l:'Moderate',c:'#fbbf24',r:58},{max:140,l:'High',c:'#fb923c',r:74},{max:999,l:'Very High',c:'#f87171',r:88}],tip:'Threshold: >100 opens/day'},sleep:{unit:'h',zones:[{max:6,l:'Poor Sleep',c:'#f87171',r:75},{max:7,l:'Low Sleep',c:'#fbbf24',r:60},{max:8,l:'Good Sleep',c:'#34d399',r:40},{max:999,l:'Great Sleep',c:'#818cf8',r:28}],tip:'Threshold: <7h → higher risk'}};
+function gz(k,v){for(var z of TH[k].zones){if(v<z.max)return z;}return TH[k].zones[TH[k].zones.length-1];}
+function bc(c){return c==='#34d399'||c==='#818cf8'?'bsafe':c==='#fbbf24'?'bwarn':c==='#fb923c'||c==='#f87171'?'bdanger':'binfo';}
+function US(k,rv){var v=parseFloat(rv),cfg=TH[k],z=gz(k,v);var el=document.getElementById('rv_'+k);if(el){el.textContent=v+cfg.unit;el.style.color=z.c;}var tr=document.getElementById('tr_'+k);if(tr){tr.innerHTML='<div class="thresh-zone"><div class="zone-dot" style="background:'+z.c+'"></div><span style="color:'+z.c+'">'+z.l+'</span></div><div class="thresh-info">'+cfg.tip+'</div>';}var fb=document.getElementById('fb_'+k),fp=document.getElementById('fp_'+k);if(fb){fb.style.width=z.r+'%';fb.style.background=z.c;}if(fp){fp.textContent=z.r+'% risk';fp.style.color=z.c;}tick();}
+window.US=US;
+function initS(){var d={screen:6,social:2,gaming:1,work:3,weekend:7,notif:100,opens:80,sleep:7};for(var k in d){var el=document.getElementById('f_'+k);if(el)US(k,el.value||d[k]);}}
+var EPOCHS=30,impactVal='';
+function buildDots(){var w=document.getElementById('dotWrap');w.innerHTML='';for(var i=0;i<EPOCHS;i++){var d=document.createElement('div');d.className='d';d.id='d'+i;w.appendChild(d);}}
+window.pickImpact=function(v){impactVal=v;document.getElementById('rb_n').classList.toggle('sel',v==='No');document.getElementById('rb_y').classList.toggle('sel',v==='Yes');tick();};
+function tick(){var n=7;if(document.getElementById('f_age').value)n++;if(document.getElementById('f_gender').value)n++;if(document.getElementById('f_stress').value)n++;if(impactVal)n++;document.getElementById('pbar').style.width=Math.min(100,n/12*100)+'%';}
+window.tick=tick;
+async function startTrain(){
+  document.getElementById('fScreen').style.display='none';document.getElementById('tScreen').classList.add('show');buildDots();
+  await Trainer.train(function(pct,ep,tot,loss){document.getElementById('tPct').textContent=pct+'%';document.getElementById('tInfo').textContent='Epoch '+ep+'/'+tot+' · Loss: '+loss;document.getElementById('tFill').style.width=pct+'%';for(var i=0;i<tot;i++){var d=document.getElementById('d'+i);if(!d)continue;if(i<ep-1)d.className='d done';else if(i===ep-1)d.className='d act';}},function(m){document.getElementById('tScreen').classList.remove('show');document.getElementById('fScreen').style.display='block';initS();alert('✅ Training Complete!\nAccuracy: '+m.accuracy+'%\nPrecision: '+m.precision+'%\nRecall: '+m.recall+'%\nModel saved!');});
+}
+window.doPredict=function(){
+  var age=parseFloat(document.getElementById('f_age').value),gender=document.getElementById('f_gender').value,stress=document.getElementById('f_stress').value;
+  if(!age||!gender||!stress||!impactVal){alert('Please fill in:\n• Age\n• Gender\n• Stress Level\n• Does phone affect studies/work?');return;}
+  var fd={age,gender,stress,impact:impactVal,screen:+document.getElementById('f_screen').value,social:+document.getElementById('f_social').value,gaming:+document.getElementById('f_gaming').value,work:+document.getElementById('f_work').value,sleep:+document.getElementById('f_sleep').value,notif:+document.getElementById('f_notif').value,opens:+document.getElementById('f_opens').value,weekend:+document.getElementById('f_weekend').value};
+  var conf=Trainer.predict(fd);if(conf===null){alert('Model not ready.');return;}
+  showResult(conf,fd,ModelManager.getMetrics());
+};
+function calcRisk(fd){var s=0;s+=gz('screen',fd.screen).r*0.25;s+=gz('social',fd.social).r*0.15;s+=gz('weekend',fd.weekend).r*0.20;s+=gz('sleep',fd.sleep).r*0.15;s+=gz('notif',fd.notif).r*0.10;s+=gz('opens',fd.opens).r*0.08;s+=gz('gaming',fd.gaming).r*0.07;if(fd.stress==='High')s+=8;else if(fd.stress==='Medium')s+=4;if(fd.impact==='Yes')s+=6;return Math.min(100,Math.round(s));}
+function saveReport(fd,conf,lvl,risk,pct){
+  var h=[];try{h=JSON.parse(localStorage.getItem(HK)||'[]');}catch(e){h=[];}
+  h.unshift({id:Date.now(),date:new Date().toLocaleString(),isAddicted:conf>0.5,level:lvl,confidence:pct,riskScore:risk,inputs:{age:fd.age,gender:fd.gender,screen:fd.screen,social:fd.social,gaming:fd.gaming,work:fd.work,sleep:fd.sleep,notif:fd.notif,opens:fd.opens,weekend:fd.weekend,stress:fd.stress,impact:fd.impact}});
+  if(h.length>50)h=h.slice(0,50);localStorage.setItem(HK,JSON.stringify(h));return h.length;
+}
+function buildTT(fd){
+  var keys=['screen','social','gaming','work','sleep','notif','opens','weekend','age'],uv={screen:fd.screen,social:fd.social,gaming:fd.gaming,work:fd.work,sleep:fd.sleep,notif:fd.notif,opens:fd.opens,weekend:fd.weekend,age:fd.age},tot=0,rows='';
+  keys.forEach(function(k){var cfg=FT[k],v=uv[k];tot+=v;var ab=k==='sleep'?(v<cfg.thresh):(v>cfg.thresh),sc=ab?'#f87171':'#34d399',sl=ab?(k==='sleep'?'⚠️ Below (risky)':'⚠️ Above threshold'):(k==='sleep'?'✅ Above (healthy)':'✅ Below threshold');rows+='<tr><td style="font-weight:500">'+cfg.label+'</td><td style="color:var(--muted);font-size:.7rem">('+cfg.na.toFixed(2)+' + '+cfg.a.toFixed(2)+') ÷ 2</td><td style="color:var(--a1);font-family:\'Clash Display\',sans-serif;font-weight:700">'+cfg.thresh.toFixed(3)+' '+cfg.unit+'</td><td><span class="chip" style="background:'+sc+'22;color:'+sc+'">'+v+' '+cfg.unit+'</span></td><td style="color:'+sc+';font-size:.78rem">'+sl+'</td></tr>';});
+  rows+='<tr class="ttr"><td colspan="2" style="color:var(--a2)">TOTAL (dataset)</td><td style="color:var(--a1)">'+TOTAL_DT.toFixed(3)+'</td><td colspan="2" style="color:var(--a2)">Your total: '+tot.toFixed(1)+'</td></tr>';
+  document.getElementById('ttBody').innerHTML=rows;
+  var el=document.getElementById('tfreqNum');el.textContent=tot.toFixed(1);var diff=tot-TOTAL_DT;el.style.background=diff>0?'linear-gradient(135deg,#f87171,#fb923c)':'linear-gradient(135deg,#34d399,#4f6ef7)';el.style.webkitBackgroundClip='text';el.style.webkitTextFillColor='transparent';
+}
+function buildZC(fd){var uv={screen:fd.screen,social:fd.social,weekend:fd.weekend,sleep:fd.sleep,notif:fd.notif,opens:fd.opens,gaming:fd.gaming,work:fd.work};document.getElementById('zoneCards').innerHTML=ZD.map(function(feat){var v=uv[feat.key],idx=feat.gi(v),zc=feat.zones[idx].color;return '<div class="zc"><div class="zc-head"><div class="zc-name">'+feat.label+'</div><div class="zc-badge" style="background:'+zc+'22;color:'+zc+'">Your zone: '+feat.zones[idx].name+' ('+v+feat.unit+')</div></div><div class="zc-rows">'+feat.zones.map(function(z,i){return '<div class="zc-cell'+(i===idx?' active':'')+'"><div class="zc-n" style="color:'+(i===idx?z.color:'var(--muted)')+'">'+z.name+'</div><div class="zc-t" style="color:'+(i===idx?z.color:'var(--text)')+'">'+z.thresh.toFixed(2)+' '+feat.unit+'</div><div class="zc-r" style="color:'+(i===idx?z.color:'var(--muted)')+'">'+z.rate+'% addicted<br/>('+z.users.toLocaleString()+' users)</div><div class="zc-bar" style="width:'+z.rate+'%;background:'+z.color+'"></div></div>';}).join('')+'</div></div>';}).join('');}
+function buildFC(fd){var nf=[{key:'screen',val:fd.screen+'h'},{key:'social',val:fd.social+'h'},{key:'weekend',val:fd.weekend+'h'},{key:'sleep',val:fd.sleep+'h'},{key:'notif',val:fd.notif+''},{key:'opens',val:fd.opens+''},{key:'gaming',val:fd.gaming+'h'},{key:'work',val:fd.work+'h'}];var html=nf.map(function(f){var z=gz(f.key,parseFloat(f.val));return '<div class="fb-card"><div class="fb-top"><div class="fb-name">'+FT[f.key].label+'</div><div class="fb-badge '+bc(z.c)+'">'+z.l+'</div></div><div class="fb-val" style="color:'+z.c+'">'+f.val+'</div><div class="fb-th">'+TH[f.key].tip+'</div><div class="abt"><div class="abf" style="width:'+z.r+'%;background:'+z.c+'"></div></div><div class="apl" style="color:'+z.c+'">'+z.r+'% addiction risk</div></div>';}).join('');var sM={Low:{c:'#34d399',l:'Low Stress',r:35},Medium:{c:'#fbbf24',l:'Medium Stress',r:55},High:{c:'#f87171',l:'High Stress',r:75}},iM={No:{c:'#34d399',l:'Not Affected',r:40},Yes:{c:'#f87171',l:'Affected',r:72}},sz=sM[fd.stress]||{c:'#fbbf24',l:fd.stress,r:55},iz=iM[fd.impact]||{c:'#fbbf24',l:fd.impact,r:55};html+='<div class="fb-card"><div class="fb-top"><div class="fb-name">Stress Level</div><div class="fb-badge '+bc(sz.c)+'">'+sz.l+'</div></div><div class="fb-val" style="color:'+sz.c+'">'+fd.stress+'</div><div class="fb-th">High stress correlates with addictive behaviour</div><div class="abt"><div class="abf" style="width:'+sz.r+'%;background:'+sz.c+'"></div></div><div class="apl" style="color:'+sz.c+'">'+sz.r+'% addiction risk</div></div>';html+='<div class="fb-card"><div class="fb-top"><div class="fb-name">Academic Impact</div><div class="fb-badge '+bc(iz.c)+'">'+iz.l+'</div></div><div class="fb-val" style="color:'+iz.c+'">'+fd.impact+'</div><div class="fb-th">Phone affecting studies = strong addiction signal</div><div class="abt"><div class="abf" style="width:'+iz.r+'%;background:'+iz.c+'"></div></div><div class="apl" style="color:'+iz.c+'">'+iz.r+'% addiction risk</div></div>';return html;}
+function getRecs(fd){var r=[];if(fd.screen>7)r.push({i:'📱',t:'Set a 6-hour daily screen time limit using Digital Wellbeing app.',p:'high'});if(fd.social>3)r.push({i:'📲',t:'Enable a 30-minute social media app timer to break the scroll loop.',p:'high'});if(fd.sleep<7)r.push({i:'😴',t:'Enable Do Not Disturb 1 hour before bed — notifications disrupt melatonin.',p:'high'});if(fd.notif>150)r.push({i:'🔕',t:'Turn off all non-essential notifications. Keep only calls and messages.',p:'medium'});if(fd.weekend>9)r.push({i:'📅',t:'Plan offline weekend activities — sports, outings, hobbies.',p:'medium'});if(fd.gaming>2)r.push({i:'🎮',t:'Limit gaming to 1.5 hrs/day with 15-minute breaks every 45 minutes.',p:'medium'});if(fd.stress==='High')r.push({i:'🧘',t:'Practice 10 minutes of mindfulness or box breathing daily.',p:'medium'});r.push({i:'🚶',t:'Phone-free zones: meals, first 30 min after waking, last 30 min before sleep.',p:'low'});r.push({i:'📚',t:'Replace 30 minutes of scrolling with reading, journaling, or a hobby.',p:'low'});return r.slice(0,5);}
+function showResult(conf,fd,metrics){
+  var pct=(conf*100).toFixed(1),isAdd=conf>0.5,lvl,col;
+  if(conf<0.3){lvl='None';col='#34d399';}else if(conf<0.5){lvl='Mild';col='#fbbf24';}else if(conf<0.75){lvl='Moderate';col='#fb923c';}else{lvl='Severe';col='#f87171';}
+  var risk=calcRisk(fd),savedCount=saveReport(fd,conf,lvl,risk,pct);
+  document.getElementById('fScreen').style.display='none';document.getElementById('rScreen').style.display='block';
+  var rc=document.getElementById('rCard');rc.className='rc '+(isAdd?'add':'safe');
+  document.getElementById('rEmoji').textContent=isAdd?(lvl==='Severe'?'🚨':'⚠️'):'✅';
+  document.getElementById('rVerdict').textContent=isAdd?'Signs of Addiction Detected':'Healthy Usage Pattern';
+  document.getElementById('rSub').textContent=isAdd?'Neural Network predicts patterns consistent with '+lvl.toLowerCase()+' smartphone addiction.':'Your habits appear to be within healthy threshold limits.';
+  document.getElementById('saveSub').textContent='Report #'+savedCount+' saved · '+new Date().toLocaleString();
+  var og=document.getElementById('ogFill');og.style.background=col;setTimeout(function(){og.style.width=pct+'%';},150);
+  document.getElementById('ogPct').textContent=pct+'%';document.getElementById('ogPct').style.color=col;
+  document.getElementById('mRisk').textContent=risk+'/100';document.getElementById('mRisk').style.color=col;
+  document.getElementById('mLvl').textContent=lvl;document.getElementById('mLvl').style.color=col;
+  document.getElementById('mAcc').textContent=metrics?metrics.accuracy+'%':'~84%';
+  buildTT(fd);buildZC(fd);document.getElementById('fbGrid').innerHTML=buildFC(fd);
+  document.getElementById('recList').innerHTML=getRecs(fd).map(function(r){var bc=r.p==='high'?'bh2':r.p==='medium'?'bm2':'bl2';return '<div class="ri"><div class="ri-i">'+r.i+'</div><div class="ri-t">'+r.t+'<span class="badge2 '+bc+'">'+r.p+'</span></div></div>';}).join('');
+  setTimeout(function(){ buildCharts(fd, conf, col); }, 100);
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+window.goBack=function(){document.getElementById('rScreen').style.display='none';document.getElementById('fScreen').style.display='block';window.scrollTo({top:0,behavior:'smooth'});};
+
+// ══ CHART INSTANCES (destroyed & rebuilt on each prediction) ══
+var chartInstances = {};
+function destroyCharts(){
+  Object.values(chartInstances).forEach(function(c){ if(c) c.destroy(); });
+  chartInstances = {};
+}
+
+// ══ BUILD ALL 4 CHARTS ════════════════════════════════════════
+function buildCharts(fd, conf, col){
+  destroyCharts();
+  var pct = parseFloat((conf*100).toFixed(1));
+
+  // ── Shared Chart.js defaults ──
+  var CD = { responsive:true, maintainAspectRatio:false,
+    plugins:{ legend:{ labels:{ color:'#9999b0', font:{ family:'Satoshi', size:11 } } } } };
+
+  // ── 1. DOUGHNUT — Overall Confidence ─────────────────────
+  chartInstances.donut = new Chart(document.getElementById('chartDonut'),{
+    type:'doughnut',
+    data:{
+      labels:['Addiction Confidence','Remaining'],
+      datasets:[{
+        data:[pct, 100-pct],
+        backgroundColor:[col,'rgba(255,255,255,0.05)'],
+        borderWidth:0, hoverOffset:4
+      }]
+    },
+    options:{
+      ...CD, cutout:'72%',
+      plugins:{
+        ...CD.plugins,
+        legend:{ display:false },
+        tooltip:{ callbacks:{ label:function(c){ return c.label+': '+c.raw+'%'; } } }
+      }
+    },
+    plugins:[{
+      id:'centerText',
+      afterDraw:function(chart){
+        var ctx=chart.ctx, cx=chart.chartArea.left+(chart.chartArea.right-chart.chartArea.left)/2,
+            cy=chart.chartArea.top+(chart.chartArea.bottom-chart.chartArea.top)/2;
+        ctx.save();
+        ctx.font='bold 26px Clash Display,sans-serif';
+        ctx.fillStyle=col; ctx.textAlign='center'; ctx.textBaseline='middle';
+        ctx.fillText(pct+'%',cx,cy-8);
+        ctx.font='13px Satoshi,sans-serif';
+        ctx.fillStyle='#6b7194';
+        ctx.fillText('confidence',cx,cy+16);
+        ctx.restore();
+      }
+    }]
+  });
+
+  // ── 2. HORIZONTAL BAR — Per-feature risk % ───────────────
+  var featKeys  = ['screen','social','weekend','sleep','gaming','notif','opens','work'];
+  var featNames = ['Screen Time','Social Media','Weekend Screen','Sleep Hours','Gaming','Notifications','App Opens','Work/Study'];
+  var stressRisk = {Low:35,Medium:55,High:75};
+  var impactRisk = {No:40,Yes:72};
+
+  var featRisks = featKeys.map(function(k){ return gz(k, fd[k]).r; });
+  featRisks.push(stressRisk[fd.stress]||55);
+  featRisks.push(impactRisk[fd.impact]||55);
+  featNames.push('Stress Level');
+  featNames.push('Academic Impact');
+
+  var barColors = featRisks.map(function(r){ return r>=75?'rgba(248,113,113,.8)':r>=50?'rgba(251,191,36,.8)':'rgba(52,211,153,.8)'; });
+
+  chartInstances.featureRisk = new Chart(document.getElementById('chartFeatureRisk'),{
+    type:'bar',
+    data:{
+      labels:featNames,
+      datasets:[{
+        label:'Addiction Risk %',
+        data:featRisks,
+        backgroundColor:barColors,
+        borderRadius:6, borderWidth:0
+      }]
+    },
+    options:{
+      ...CD, indexAxis:'y',
+      scales:{
+        x:{ ticks:{color:'#9999b0',callback:function(v){return v+'%'}}, grid:{color:'rgba(255,255,255,.04)'}, min:0, max:100 },
+        y:{ ticks:{color:'#9999b0',font:{size:10}}, grid:{display:false} }
+      },
+      plugins:{
+        ...CD.plugins,
+        legend:{display:false},
+        tooltip:{callbacks:{label:function(c){return ' Risk: '+c.raw+'%';}}}
+      }
+    }
+  });
+
+  // ── 3. GROUPED BAR — Your values vs dataset averages ────
+  var cmpKeys   = ['screen','social','gaming','work','sleep','weekend'];
+  var cmpLabels = ['Screen Time (h)','Social Media (h)','Gaming (h)','Work/Study (h)','Sleep (h)','Weekend Screen (h)'];
+  var userVals  = cmpKeys.map(function(k){ return fd[k]; });
+  var naAvgs    = cmpKeys.map(function(k){ return FT[k].na; });
+  var aAvgs     = cmpKeys.map(function(k){ return FT[k].a;  });
+  var threshVals= cmpKeys.map(function(k){ return FT[k].thresh; });
+
+  chartInstances.comparison = new Chart(document.getElementById('chartComparison'),{
+    type:'bar',
+    data:{
+      labels:cmpLabels,
+      datasets:[
+        { label:'Your Value',         data:userVals, backgroundColor:'rgba(79,110,247,.85)', borderRadius:5, borderWidth:0 },
+        { label:'Non-Addicted Avg',   data:naAvgs,   backgroundColor:'rgba(52,211,153,.6)',  borderRadius:5, borderWidth:0 },
+        { label:'Addicted Avg',       data:aAvgs,    backgroundColor:'rgba(248,113,113,.6)', borderRadius:5, borderWidth:0 },
+        { label:'Threshold',          data:threshVals,
+          type:'line', borderColor:'rgba(251,191,36,.9)', borderDash:[5,4],
+          pointRadius:5, pointBackgroundColor:'rgba(251,191,36,.9)',
+          backgroundColor:'transparent', borderWidth:2, tension:0 }
+      ]
+    },
+    options:{
+      ...CD,
+      scales:{
+        x:{ ticks:{color:'#9999b0',font:{size:10}}, grid:{color:'rgba(255,255,255,.04)'} },
+        y:{ ticks:{color:'#9999b0'}, grid:{color:'rgba(255,255,255,.04)'}, min:0 }
+      },
+      plugins:{
+        ...CD.plugins,
+        tooltip:{ mode:'index', intersect:false }
+      }
+    }
+  });
+}
+if(!ModelManager.isTrained()){startTrain();}else{document.getElementById('fScreen').style.display='block';initS();}
+};
+</script>
+</body>
+</html>

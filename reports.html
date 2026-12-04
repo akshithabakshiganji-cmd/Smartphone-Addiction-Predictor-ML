@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Smartphone Addiction Predictor-ML</title>
+<link href="https://fonts.googleapis.com/css2?family=Clash+Display:wght@400;600;700&family=Satoshi:wght@300;400;500;700&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{--bg:#060810;--s1:#0d0f1a;--s2:#141726;--br:rgba(255,255,255,0.06);--a1:#4f6ef7;--a2:#e056a0;--a3:#34d399;--tx:#dde1f5;--mt:#6b7194}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg);color:var(--tx);font-family:'Satoshi',sans-serif;min-height:100vh}
+body::before{content:'';position:fixed;inset:0;z-index:0;background-image:radial-gradient(ellipse 70% 40% at 80% 10%,rgba(224,86,160,.08) 0%,transparent 60%);pointer-events:none}
+nav{position:sticky;top:0;z-index:100;display:flex;align-items:center;justify-content:space-between;padding:18px 60px;background:rgba(6,8,16,.9);backdrop-filter:blur(24px);border-bottom:1px solid var(--br)}
+.logo{font-family:'Clash Display',sans-serif;font-size:1.2rem;font-weight:700;background:linear-gradient(135deg,var(--a1),var(--a2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;text-decoration:none}
+.nav-links{display:flex;gap:4px}
+.nav-links a{text-decoration:none;color:var(--mt);font-size:.875rem;padding:7px 14px;border-radius:8px;transition:all .2s}
+.nav-links a:hover{color:var(--tx);background:var(--s2)}
+.nav-links a.active{color:var(--tx)}
+.wrap{position:relative;z-index:1;max-width:1060px;margin:0 auto;padding:56px 20px 100px}
+.pg-tag{font-size:.72rem;letter-spacing:.15em;text-transform:uppercase;color:var(--a2);margin-bottom:10px}
+.pg-title{font-family:'Clash Display',sans-serif;font-size:clamp(2rem,5vw,3rem);font-weight:700;margin-bottom:10px}
+.pg-sub{color:var(--mt);max-width:580px;line-height:1.6;margin-bottom:40px}
+.sum-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:28px}
+.sg{background:var(--s1);border:1px solid var(--br);border-radius:14px;padding:20px;text-align:center;transition:all .25s}
+.sg:hover{border-color:rgba(79,110,247,.3);transform:translateY(-2px)}
+.sg-v{font-family:'Clash Display',sans-serif;font-size:2rem;font-weight:700;margin-bottom:4px}
+.sg-l{color:var(--mt);font-size:.75rem}
+.trend-card{background:var(--s1);border:1px solid var(--br);border-radius:16px;padding:28px;margin-bottom:24px}
+.trend-title{font-family:'Clash Display',sans-serif;font-size:1rem;font-weight:700;margin-bottom:4px}
+.trend-sub{color:var(--mt);font-size:.8rem;margin-bottom:20px}
+.trend-wrap{position:relative;height:220px}
+.cmp-card{background:var(--s1);border:1px solid var(--br);border-radius:16px;padding:28px;margin-bottom:24px}
+.cmp-title{font-family:'Clash Display',sans-serif;font-size:1rem;font-weight:700;margin-bottom:4px}
+.cmp-sub{color:var(--mt);font-size:.8rem;margin-bottom:20px}
+.cmp-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.cmp-slot{background:var(--s2);border:1px solid var(--br);border-radius:12px;padding:18px}
+.cmp-slot-title{font-size:.78rem;font-weight:600;color:var(--mt);text-transform:uppercase;letter-spacing:.08em;margin-bottom:12px}
+.cmp-sel{background:var(--bg);border:1px solid var(--br);color:var(--tx);font-family:'Satoshi',sans-serif;font-size:.85rem;padding:10px 12px;border-radius:9px;outline:none;width:100%;margin-bottom:14px;-webkit-appearance:none}
+.cmp-metric{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--br);font-size:.82rem}
+.cmp-metric:last-child{border-bottom:none}
+.cmp-lbl{color:var(--mt)}
+.cmp-val{font-weight:600}
+.btn-cmp{width:100%;background:linear-gradient(135deg,var(--a1),#3a56d4);color:#fff;border:none;font-family:'Satoshi',sans-serif;font-size:.9rem;font-weight:600;padding:12px;border-radius:10px;cursor:pointer;margin-top:14px;transition:all .25s}
+.btn-cmp:hover{transform:translateY(-1px);box-shadow:0 4px 20px rgba(79,110,247,.35)}
+.cmp-verdict{text-align:center;margin-top:16px;padding:16px;border-radius:12px;font-size:.9rem;font-weight:600;line-height:1.5}
+.toolbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;flex-wrap:wrap;gap:10px}
+.filter-wrap{display:flex;gap:7px;flex-wrap:wrap}
+.fbtn{background:var(--s2);border:1px solid var(--br);color:var(--mt);font-family:'Satoshi',sans-serif;font-size:.78rem;padding:7px 14px;border-radius:8px;cursor:pointer;transition:all .2s}
+.fbtn:hover{color:var(--tx);border-color:rgba(79,110,247,.3)}
+.fbtn.active{background:rgba(79,110,247,.15);border-color:rgba(79,110,247,.45);color:#a5b4ff}
+.tbar-right{display:flex;gap:8px}
+.btn-clear{background:rgba(248,113,113,.1);border:1px solid rgba(248,113,113,.25);color:#f87171;font-family:'Satoshi',sans-serif;font-size:.78rem;padding:7px 14px;border-radius:8px;cursor:pointer}
+.btn-expall{background:rgba(6,182,212,.1);border:1px solid rgba(6,182,212,.25);color:#06b6d4;font-family:'Satoshi',sans-serif;font-size:.78rem;padding:7px 14px;border-radius:8px;cursor:pointer}
+.report-card{background:var(--s1);border:1px solid var(--br);border-radius:16px;margin-bottom:12px;overflow:hidden;transition:border-color .2s;animation:fadeIn .3s ease}
+.report-card:hover{border-color:rgba(79,110,247,.3)}
+.rc-top{display:flex;align-items:center;justify-content:space-between;padding:18px 22px;cursor:pointer;flex-wrap:wrap;gap:8px}
+.rc-left{display:flex;align-items:center;gap:14px}
+.rc-num{font-family:'Clash Display',sans-serif;font-size:1rem;font-weight:700;color:var(--mt);min-width:32px}
+.rc-verdict{font-weight:700;font-size:.95rem;margin-bottom:3px}
+.rc-date{color:var(--mt);font-size:.75rem}
+.rc-right{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.level-badge{font-size:.72rem;font-weight:700;padding:4px 12px;border-radius:100px;letter-spacing:.05em}
+.conf-chip{background:rgba(79,110,247,.12);color:#818cf8;font-size:.72rem;padding:4px 10px;border-radius:100px}
+.risk-chip{font-size:.72rem;padding:4px 10px;border-radius:100px}
+.del-btn{background:rgba(248,113,113,.1);border:1px solid rgba(248,113,113,.2);color:#f87171;font-size:.72rem;padding:4px 10px;border-radius:8px;cursor:pointer}
+.pdf-btn{background:rgba(6,182,212,.1);border:1px solid rgba(6,182,212,.2);color:#06b6d4;font-size:.72rem;padding:4px 10px;border-radius:8px;cursor:pointer}
+.arr{color:var(--mt);font-size:.9rem;transition:transform .2s;margin-left:4px}
+.report-card.expanded .arr{transform:rotate(180deg)}
+.conf-bar-wrap{padding:0 22px 14px}
+.conf-bar-top{display:flex;justify-content:space-between;font-size:.72rem;color:var(--mt);margin-bottom:5px}
+.conf-bar-track{height:5px;background:var(--s2);border-radius:5px;overflow:hidden}
+.conf-bar-fill{height:100%;border-radius:5px}
+.rc-body{display:none;padding:0 22px 24px;border-top:1px solid var(--br)}
+/* expanded content */
+.exp-sec-title{font-size:.72rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--mt);margin:18px 0 10px}
+.inp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:7px;margin-bottom:4px}
+.inp-cell{background:var(--bg);border-radius:9px;padding:9px 11px}
+.inp-lbl{font-size:.68rem;color:var(--mt);margin-bottom:3px}
+.inp-val{font-size:.88rem;font-weight:600}
+.thresh-table{width:100%;border-collapse:collapse;font-size:.78rem;margin-bottom:16px}
+.thresh-table th{text-align:left;color:var(--mt);font-weight:500;padding:7px 10px;border-bottom:1px solid var(--br);font-size:.68rem;letter-spacing:.05em;text-transform:uppercase}
+.thresh-table td{padding:8px 10px;border-bottom:1px solid rgba(255,255,255,.03);vertical-align:middle}
+.thresh-table tr:last-child td{border-bottom:none}
+.t-chip{display:inline-block;padding:2px 8px;border-radius:100px;font-size:.7rem;font-weight:600}
+/* CHARTS inside expanded */
+.exp-charts-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px}
+.exp-chart-card{background:var(--bg);border-radius:10px;padding:14px}
+.exp-chart-card.wide{grid-column:1/-1}
+.exp-chart-lbl{font-size:.78rem;font-weight:600;margin-bottom:4px}
+.exp-chart-sub{font-size:.68rem;color:var(--mt);margin-bottom:10px}
+.ch-wrap{position:relative}
+.ch-wrap.h160{height:160px}
+.ch-wrap.h220{height:220px}
+.ch-wrap.h200{height:200px}
+.export-bar{display:flex;justify-content:flex-end;margin-top:12px}
+.btn-pdf-exp{background:linear-gradient(135deg,#06b6d4,#0891b2);color:#fff;border:none;font-family:'Satoshi',sans-serif;font-size:.82rem;font-weight:600;padding:9px 20px;border-radius:9px;cursor:pointer}
+/* empty state */
+.empty-state{text-align:center;padding:80px 24px}
+.empty-icon{font-size:3.5rem;margin-bottom:16px}
+.empty-h{font-family:'Clash Display',sans-serif;font-size:1.4rem;font-weight:700;margin-bottom:10px}
+.empty-p{color:var(--mt);max-width:420px;margin:0 auto 28px;line-height:1.6}
+.btn-go{display:inline-flex;align-items:center;gap:9px;background:linear-gradient(135deg,var(--a1),#3a56d4);color:#fff;text-decoration:none;font-size:.95rem;font-weight:600;padding:14px 30px;border-radius:12px}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:640px){nav{padding:16px 20px}.rc-top{flex-direction:column;align-items:flex-start}.inp-grid{grid-template-columns:repeat(3,1fr)}.cmp-grid{grid-template-columns:1fr}.exp-charts-grid{grid-template-columns:1fr}.exp-chart-card.wide{grid-column:1}}
+</style>
+</head>
+<body>
+<nav>
+  <a href="index.html" class="logo">Smartphone Addiction Predictor-ML</a>
+  <div class="nav-links">
+    <a href="index.html">Home</a>
+    <a href="predictor.html">Predict</a>
+    <a href="reports.html" class="active">My Reports</a>
+    <a href="dashboard.html">Dashboard</a>
+  </div>
+</nav>
+<div class="wrap">
+  <div class="pg-tag">Personal History · Charts · Compare · Export PDF</div>
+  <h1 class="pg-title">My Reports</h1>
+  <p class="pg-sub">Every test you run is saved here automatically. Click any report to expand it — you'll see your input values, threshold analysis, and 4 graphical charts.</p>
+  <div id="mainContent"></div>
+</div>
+
+<script>
+// NOTE: Every closing HTML tag inside JS strings is written as <\/ to prevent
+// the browser HTML parser from misreading them as real closing tags.
+
+var HKEY = 'phonecheck_history_v2';
+var currentFilter = 'all';
+var trendChartInst = null;
+var chartReg = {};   // stores Chart.js instances per report id
+
+var LC = {None:'#22c55e', Mild:'#eab308', Moderate:'#f97316', Severe:'#ef4444'};
+var LB = {None:'rgba(34,197,94,.15)', Mild:'rgba(234,179,8,.15)', Moderate:'rgba(249,115,22,.15)', Severe:'rgba(239,68,68,.15)'};
+
+var FT = {
+  screen: {label:'Daily Screen Time',  unit:'h',  na:5.157,  a:8.468,  thresh:6.812},
+  social: {label:'Social Media',       unit:'h',  na:2.252,  a:3.695,  thresh:2.974},
+  gaming: {label:'Gaming Hours',       unit:'h',  na:1.999,  a:2.020,  thresh:2.010},
+  work:   {label:'Work/Study Hours',   unit:'h',  na:3.240,  a:3.244,  thresh:3.242},
+  sleep:  {label:'Sleep Hours',        unit:'h',  na:6.667,  a:6.767,  thresh:6.717},
+  notif:  {label:'Notifications/Day',  unit:'',   na:134.326,a:134.229,thresh:134.277},
+  opens:  {label:'App Opens/Day',      unit:'',   na:97.000, a:98.176, thresh:97.588},
+  weekend:{label:'Weekend Screen',     unit:'h',  na:6.895,  a:10.214, thresh:8.554},
+  age:    {label:'Age',                unit:'yrs',na:26.535, a:26.583, thresh:26.559}
+};
+
+var ZONE_RISK = {
+  screen:  function(v){return v<5?36:v<7?49:v<9?83:100;},
+  social:  function(v){return v<3?54:v<5?77:100;},
+  gaming:  function(v){return v<2?40:v<3?60:75;},
+  work:    function(v){return v<2?68:v<5?38:25;},
+  sleep:   function(v){return v<6?75:v<7?60:v<8?40:28;},
+  notif:   function(v){return v<80?40:v<150?60:v<200?75:88;},
+  opens:   function(v){return v<60?38:v<100?58:v<140?74:88;},
+  weekend: function(v){return v<6?36:v<9?48:v<12?91:100;}
+};
+
+function getHistory(){
+  try{return JSON.parse(localStorage.getItem(HKEY)||'[]');}catch(e){return [];}
+}
+
+// ── RENDER PAGE ───────────────────────────────────────────────
+function renderPage(){
+  var hist = getHistory();
+  var mc = document.getElementById('mainContent');
+  if(!mc) return;
+
+  if(hist.length === 0){
+    mc.innerHTML =
+      '<div class="empty-state">' +
+        '<div class="empty-icon">&#128203;<\/div>' +
+        '<div class="empty-h">No Reports Yet<\/div>' +
+        '<p class="empty-p">Every time you run a prediction, the result is saved here automatically with full charts, threshold analysis, and zone breakdown.<\/p>' +
+        '<a href="predictor.html" class="btn-go">&#129504; Take Your First Test &#8594;<\/a>' +
+      '<\/div>';
+    return;
+  }
+
+  var addicted = hist.filter(function(h){return h.isAddicted;}).length;
+  var avgConf  = (hist.reduce(function(s,h){return s+parseFloat(h.confidence||0);},0)/hist.length).toFixed(1);
+  var avgRisk  = Math.round(hist.reduce(function(s,h){return s+(h.riskScore||0);},0)/hist.length);
+  var latC     = LC[hist[0].level]||'#a78bfa';
+
+  // Summary stats
+  var sumHtml =
+    '<div class="sum-grid">' +
+      '<div class="sg"><div class="sg-v" style="background:linear-gradient(135deg,var(--a1),var(--a2));-webkit-background-clip:text;-webkit-text-fill-color:transparent">'+hist.length+'<\/div><div class="sg-l">Total Tests<\/div><\/div>' +
+      '<div class="sg"><div class="sg-v" style="color:'+latC+'">'+hist[0].level+'<\/div><div class="sg-l">Latest Result<\/div><\/div>' +
+      '<div class="sg"><div class="sg-v" style="color:#f87171">'+addicted+'<\/div><div class="sg-l">Times Addicted<\/div><\/div>' +
+      '<div class="sg"><div class="sg-v" style="color:#fb923c">'+avgConf+'%<\/div><div class="sg-l">Avg Confidence<\/div><\/div>' +
+      '<div class="sg"><div class="sg-v" style="color:#06b6d4">'+avgRisk+'/100<\/div><div class="sg-l">Avg Risk Score<\/div><\/div>' +
+    '<\/div>';
+
+  // Trend chart (2+ tests only)
+  var trendHtml = '';
+  if(hist.length >= 2){
+    trendHtml =
+      '<div class="trend-card">' +
+        '<div class="trend-title">&#128200; Addiction Trend Over Time<\/div>' +
+        '<div class="trend-sub">How your confidence % and risk score changed across each test.<\/div>' +
+        '<div class="trend-wrap"><canvas id="trendCanvas"><\/canvas><\/div>' +
+      '<\/div>';
+  }
+
+  // Compare mode (2+ tests only)
+  var cmpHtml = '';
+  if(hist.length >= 2){
+    var opts = hist.map(function(h,i){
+      return '<option value="'+i+'">#'+(hist.length-i)+' &mdash; '+h.date+' &mdash; '+h.level+'<\/option>';
+    }).join('');
+    var opts2 = hist.map(function(h,i){
+      return '<option value="'+i+'"'+(i===1?' selected':'')+'">#'+(hist.length-i)+' &mdash; '+h.date+' &mdash; '+h.level+'<\/option>';
+    }).join('');
+    cmpHtml =
+      '<div class="cmp-card">' +
+        '<div class="cmp-title">&#129514; Compare Two Tests<\/div>' +
+        '<div class="cmp-sub">Select any two tests to see a side-by-side comparison of all values.<\/div>' +
+        '<div class="cmp-grid">' +
+          '<div class="cmp-slot"><div class="cmp-slot-title">Test A<\/div><select class="cmp-sel" id="cmpA">'+opts+'<\/select><div id="cmpAOut"><\/div><\/div>' +
+          '<div class="cmp-slot"><div class="cmp-slot-title">Test B<\/div><select class="cmp-sel" id="cmpB">'+opts2+'<\/select><div id="cmpBOut"><\/div><\/div>' +
+        '<\/div>' +
+        '<button class="btn-cmp" onclick="doCompare()">&#9889; Compare Tests<\/button>' +
+        '<div id="cmpVerdict"><\/div>' +
+      '<\/div>';
+  }
+
+  // Toolbar
+  var toolHtml =
+    '<div class="toolbar">' +
+      '<div class="filter-wrap">' +
+        mkFbtn('all',    'All ('+hist.length+')') +
+        mkFbtn('addicted','&#9888;&#65039; Addicted ('+addicted+')') +
+        mkFbtn('healthy', '&#9989; Healthy ('+(hist.length-addicted)+')') +
+        mkFbtn('Severe',  '&#128680; Severe') +
+        mkFbtn('Moderate','&#128311; Moderate') +
+      '<\/div>' +
+      '<div class="tbar-right">' +
+        '<button class="btn-expall" onclick="exportAllPDF()">&#128196; Export All PDF<\/button>' +
+        '<button class="btn-clear" onclick="clearAll()">&#128465;&#65039; Clear All<\/button>' +
+      '<\/div>' +
+    '<\/div>';
+
+  mc.innerHTML = sumHtml + trendHtml + cmpHtml + toolHtml + '<div id="reportsList"><\/div>';
+
+  if(hist.length >= 2){ buildTrend(hist); }
+  renderList();
+}
+
+function mkFbtn(val, label){
+  return '<button class="fbtn'+(currentFilter===val?' active':'')+'" onclick="setFilter(\''+val+'\')">'+label+'<\/button>';
+}
+
+// ── TREND CHART ───────────────────────────────────────────────
+function buildTrend(hist){
+  var canvas = document.getElementById('trendCanvas');
+  if(!canvas) return;
+  if(trendChartInst){ trendChartInst.destroy(); }
+  var ordered = hist.slice().reverse();
+  var labels  = ordered.map(function(h,i){return 'Test #'+(i+1);});
+  var confs   = ordered.map(function(h){return parseFloat(h.confidence||0);});
+  var risks   = ordered.map(function(h){return h.riskScore||0;});
+  trendChartInst = new Chart(canvas,{
+    type:'line',
+    data:{
+      labels:labels,
+      datasets:[
+        {label:'Confidence %', data:confs, borderColor:'#f87171', backgroundColor:'rgba(248,113,113,.08)',
+         pointBackgroundColor:confs.map(function(c){return c>50?'#f87171':'#22c55e';}),
+         pointRadius:6, tension:.4, fill:true, borderWidth:2},
+        {label:'Risk /100',    data:risks, borderColor:'#4f6ef7', backgroundColor:'rgba(79,110,247,.06)',
+         pointBackgroundColor:'#4f6ef7', pointRadius:5, tension:.4, fill:false, borderWidth:2}
+      ]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      interaction:{mode:'index',intersect:false},
+      plugins:{legend:{labels:{color:'#9999b0',font:{family:'Satoshi'}}}},
+      scales:{
+        x:{ticks:{color:'#9999b0'},grid:{color:'rgba(255,255,255,.04)'}},
+        y:{ticks:{color:'#9999b0'},grid:{color:'rgba(255,255,255,.04)'},min:0,max:100}
+      }
+    }
+  });
+}
+
+// ── COMPARE ───────────────────────────────────────────────────
+window.doCompare = function(){
+  var hist = getHistory();
+  var ia = parseInt(document.getElementById('cmpA').value);
+  var ib = parseInt(document.getElementById('cmpB').value);
+  if(ia===ib){alert('Please select two different tests.');return;}
+  var a = hist[ia], b = hist[ib];
+
+  function slot(rep, elId){
+    var inp = rep.inputs||{};
+    var lc  = LC[rep.level]||'#a78bfa';
+    var rows = [
+      ['&#128241; Screen',(inp.screen||'—')+'h'],
+      ['&#128242; Social',(inp.social||'—')+'h'],
+      ['&#128564; Sleep', (inp.sleep||'—')+'h'],
+      ['&#128197; Weekend',(inp.weekend||'—')+'h'],
+      ['&#128248; Notifs', inp.notif||'—'],
+      ['&#128530; Stress', inp.stress||'—'],
+      ['&#9889; Risk',     (rep.riskScore||'—')+'/100'],
+    ];
+    document.getElementById(elId).innerHTML =
+      '<div style="text-align:center;margin-bottom:12px">' +
+        '<div style="font-family:\'Clash Display\',sans-serif;font-size:1.4rem;font-weight:700;color:'+lc+'">'+rep.confidence+'%<\/div>' +
+        '<div style="font-size:.72rem;color:var(--mt)">Addiction Confidence<\/div>' +
+        '<span style="display:inline-block;margin-top:6px;background:'+(LB[rep.level]||'rgba(124,58,237,.15)')+';color:'+lc+';font-size:.72rem;font-weight:700;padding:3px 12px;border-radius:100px">'+rep.level+'<\/span>' +
+      '<\/div>' +
+      rows.map(function(r){
+        return '<div class="cmp-metric"><span class="cmp-lbl">'+r[0]+'<\/span><span class="cmp-val">'+r[1]+'<\/span><\/div>';
+      }).join('');
+  }
+  slot(a,'cmpAOut'); slot(b,'cmpBOut');
+
+  var ca = parseFloat(a.confidence), cb = parseFloat(b.confidence);
+  var msg, col;
+  if(ca===cb){ msg='Both tests show identical confidence. Keep tracking!'; col='rgba(79,110,247,.12)'; }
+  else if(cb<ca){ msg='&#9989; Test B shows lower addiction confidence ('+cb+'% vs '+ca+'%). Habits improved!'; col='rgba(34,197,94,.12)'; }
+  else { msg='&#9888;&#65039; Test A shows lower confidence ('+ca+'% vs '+cb+'%). Earlier habits were healthier.'; col='rgba(251,191,36,.12)'; }
+  document.getElementById('cmpVerdict').innerHTML =
+    '<div class="cmp-verdict" style="background:'+col+';border:1px solid rgba(255,255,255,.08)">'+msg+'<\/div>';
+};
+
+// ── RENDER REPORT LIST ────────────────────────────────────────
+function renderList(){
+  var hist   = getHistory();
+  var listEl = document.getElementById('reportsList');
+  if(!listEl) return;
+
+  var filtered = hist.filter(function(h){
+    if(currentFilter==='all')      return true;
+    if(currentFilter==='addicted') return h.isAddicted;
+    if(currentFilter==='healthy')  return !h.isAddicted;
+    return h.level===currentFilter;
+  });
+
+  if(filtered.length===0){
+    listEl.innerHTML='<div style="text-align:center;padding:48px;color:var(--mt)"><div style="font-size:2rem;margin-bottom:12px">&#128269;<\/div><div>No reports match this filter.<\/div><\/div>';
+    return;
+  }
+
+  listEl.innerHTML = filtered.map(function(h){
+    var lc   = LC[h.level]||'#a78bfa';
+    var lb   = LB[h.level]||'rgba(124,58,237,.15)';
+    var conf = parseFloat(h.confidence||0);
+    var rCol = (h.riskScore||0)>70?'#f87171':(h.riskScore||0)>40?'#fbbf24':'#34d399';
+    var num  = hist.indexOf(h)+1;
+    return (
+      '<div class="report-card" id="card_'+h.id+'">' +
+        '<div class="rc-top" onclick="toggleCard(\''+h.id+'\')">' +
+          '<div class="rc-left">' +
+            '<div class="rc-num">#'+num+'<\/div>' +
+            '<div>' +
+              '<div class="rc-verdict">'+(h.isAddicted?'&#9888;&#65039; Addiction Detected':'&#9989; Healthy Pattern')+'<\/div>' +
+              '<div class="rc-date">&#128336; '+h.date+'<\/div>' +
+            '<\/div>' +
+          '<\/div>' +
+          '<div class="rc-right">' +
+            '<span class="level-badge" style="background:'+lb+';color:'+lc+'">'+h.level+'<\/span>' +
+            '<span class="conf-chip">'+h.confidence+'% confidence<\/span>' +
+            '<span class="risk-chip" style="background:'+rCol+'22;color:'+rCol+'">Risk: '+(h.riskScore||'—')+'/100<\/span>' +
+            '<button class="pdf-btn" onclick="onePDF(\''+h.id+'\',event)">&#128196; PDF<\/button>' +
+            '<button class="del-btn" onclick="deleteOne(\''+h.id+'\',event)">&#128465;<\/button>' +
+            '<span class="arr">&#9660;<\/span>' +
+          '<\/div>' +
+        '<\/div>' +
+        '<div class="conf-bar-wrap">' +
+          '<div class="conf-bar-top"><span>Addiction Confidence<\/span><span style="color:'+lc+';font-weight:700">'+h.confidence+'%<\/span><\/div>' +
+          '<div class="conf-bar-track"><div class="conf-bar-fill" style="width:'+conf+'%;background:'+lc+'"><\/div><\/div>' +
+        '<\/div>' +
+        '<div class="rc-body" id="body_'+h.id+'"><\/div>' +
+      '<\/div>'
+    );
+  }).join('');
+}
+
+// ── EXPAND CARD ───────────────────────────────────────────────
+window.toggleCard = function(id){
+  var card = document.getElementById('card_'+id);
+  var body = document.getElementById('body_'+id);
+  if(!card||!body) return;
+  if(card.classList.contains('expanded')){
+    card.classList.remove('expanded');
+    body.style.display='none';
+  } else {
+    card.classList.add('expanded');
+    if(!body.innerHTML.trim()){
+      var rep = getHistory().find(function(h){return String(h.id)===String(id);});
+      if(rep){ body.innerHTML = buildBody(rep); }
+    }
+    body.style.display='block';
+    // draw charts after DOM settles
+    setTimeout(function(){
+      var rep = getHistory().find(function(h){return String(h.id)===String(id);});
+      if(rep) drawCharts(rep);
+    }, 80);
+  }
+};
+
+// ── BUILD EXPANDED BODY HTML ──────────────────────────────────
+function buildBody(h){
+  var inp = h.inputs||{};
+  var lc  = LC[h.level]||'#a78bfa';
+
+  // Input cells
+  var inputCells = [
+    {lbl:'&#128241; Screen Time', val:inp.screen!==undefined?inp.screen+'h':'&#8212;'},
+    {lbl:'&#128242; Social Media',val:inp.social!==undefined?inp.social+'h':'&#8212;'},
+    {lbl:'&#128564; Sleep',       val:inp.sleep!==undefined?inp.sleep+'h':'&#8212;'},
+    {lbl:'&#128197; Weekend',     val:inp.weekend!==undefined?inp.weekend+'h':'&#8212;'},
+    {lbl:'&#127918; Gaming',      val:inp.gaming!==undefined?inp.gaming+'h':'&#8212;'},
+    {lbl:'&#128218; Work/Study',  val:inp.work!==undefined?inp.work+'h':'&#8212;'},
+    {lbl:'&#128276; Notifications',val:inp.notif!==undefined?inp.notif+'/day':'&#8212;'},
+    {lbl:'&#128202; App Opens',   val:inp.opens!==undefined?inp.opens+'/day':'&#8212;'},
+    {lbl:'&#128530; Stress',      val:inp.stress||'&#8212;'},
+    {lbl:'&#127891; Academic',    val:inp.impact||'&#8212;'},
+    {lbl:'&#128100; Age',         val:inp.age!==undefined?inp.age+'yrs':'&#8212;'},
+    {lbl:'&#9891;&#65039; Gender',val:inp.gender||'&#8212;'},
+  ].map(function(c){
+    return '<div class="inp-cell"><div class="inp-lbl">'+c.lbl+'<\/div><div class="inp-val">'+c.val+'<\/div><\/div>';
+  }).join('');
+
+  // Threshold table rows
+  var numKeys = ['screen','social','gaming','work','sleep','notif','opens','weekend'];
+  var uTotal  = 0;
+  var tableRows = numKeys.map(function(k){
+    var cfg = FT[k];
+    var uv  = inp[k]!==undefined?inp[k]:null;
+    if(uv!==null) uTotal += parseFloat(uv);
+    var risky = uv!==null?(k==='sleep'?uv<cfg.thresh:uv>cfg.thresh):false;
+    var cc = risky?'#f87171':'#34d399';
+    var st = uv===null?'&#8212;':(risky?(k==='sleep'?'&#9888; Below (risky)':'&#9888; Above'):(k==='sleep'?'&#9989; Above (healthy)':'&#9989; Below'));
+    return '<tr>' +
+      '<td style="font-weight:500">'+cfg.label+'<\/td>' +
+      '<td style="color:var(--mt);font-size:.68rem">('+cfg.na.toFixed(2)+' + '+cfg.a.toFixed(2)+') &divide; 2<\/td>' +
+      '<td style="color:#818cf8;font-weight:700">'+cfg.thresh.toFixed(3)+' '+cfg.unit+'<\/td>' +
+      '<td><span class="t-chip" style="background:'+cc+'22;color:'+cc+'">'+(uv!==null?uv+' '+cfg.unit:'&#8212;')+'<\/span><\/td>' +
+      '<td style="color:'+cc+';font-size:.73rem">'+st+'<\/td>' +
+    '<\/tr>';
+  }).join('');
+  tableRows += '<tr style="border-top:1px solid var(--br)">' +
+    '<td colspan="2" style="color:var(--a2);font-weight:700;padding-top:10px">TOTAL THRESHOLD SUM<\/td>' +
+    '<td style="color:#818cf8;font-weight:700;padding-top:10px">288.733<\/td>' +
+    '<td colspan="2" style="color:var(--a2);font-weight:700;padding-top:10px">Your total: '+uTotal.toFixed(1)+'<\/td>' +
+  '<\/tr>';
+
+  // Chart containers (unique IDs per report)
+  var cid = String(h.id);
+  var chartsHtml =
+    '<div class="exp-charts-grid">' +
+      '<div class="exp-chart-card">' +
+        '<div class="exp-chart-lbl">Overall Addiction Confidence<\/div>' +
+        '<div class="exp-chart-sub">Neural Network output probability<\/div>' +
+        '<div class="ch-wrap h160"><canvas id="ch_d_'+cid+'"><\/canvas><\/div>' +
+      '<\/div>' +
+      '<div class="exp-chart-card">' +
+        '<div class="exp-chart-lbl">Per-Feature Risk %<\/div>' +
+        '<div class="exp-chart-sub">Each behavior\'s risk contribution<\/div>' +
+        '<div class="ch-wrap h160"><canvas id="ch_b_'+cid+'"><\/canvas><\/div>' +
+      '<\/div>' +
+      '<div class="exp-chart-card wide">' +
+        '<div class="exp-chart-lbl">Your Values vs Dataset Averages<\/div>' +
+        '<div class="exp-chart-sub">Blue = Your value &nbsp;|&nbsp; Green = Non-Addicted avg &nbsp;|&nbsp; Red = Addicted avg &nbsp;|&nbsp; Dashed = Threshold<\/div>' +
+        '<div class="ch-wrap h220"><canvas id="ch_c_'+cid+'"><\/canvas><\/div>' +
+      '<\/div>' +
+      '<div class="exp-chart-card wide">' +
+        '<div class="exp-chart-lbl">Behavioral Profile &mdash; Radar<\/div>' +
+        '<div class="exp-chart-sub">Your normalized risk profile vs healthy profile<\/div>' +
+        '<div class="ch-wrap h200"><canvas id="ch_r_'+cid+'"><\/canvas><\/div>' +
+      '<\/div>' +
+    '<\/div>';
+
+  return (
+    '<div class="exp-sec-title">&#128202; Graphical Analysis<\/div>' +
+    chartsHtml +
+    '<div class="exp-sec-title">Your Input Values<\/div>' +
+    '<div class="inp-grid">'+inputCells+'<\/div>' +
+    '<div class="exp-sec-title">Threshold Frequency &mdash; Formula: (Non-Addicted Avg + Addicted Avg) &divide; 2<\/div>' +
+    '<table class="thresh-table">' +
+      '<thead><tr><th>Feature<\/th><th>Formula<\/th><th>Threshold<\/th><th>Your Value<\/th><th>Status<\/th><\/tr><\/thead>' +
+      '<tbody>'+tableRows+'<\/tbody>' +
+    '<\/table>' +
+    '<div class="export-bar">' +
+      '<button class="btn-pdf-exp" onclick="onePDF(\''+h.id+'\',event)">&#128196; Export as PDF<\/button>' +
+    '<\/div>'
+  );
+}
+
+// ── DRAW CHARTS ───────────────────────────────────────────────
+function drawCharts(h){
+  var inp = h.inputs||{};
+  var cid = String(h.id);
+  var col = LC[h.level]||'#a78bfa';
+  var conf= parseFloat(h.confidence||0);
+  var CD  = {responsive:true, maintainAspectRatio:false,
+    plugins:{legend:{labels:{color:'#9999b0',font:{family:'Satoshi',size:10}}}}};
+
+  // Destroy old instances
+  if(chartReg[cid]){
+    Object.values(chartReg[cid]).forEach(function(c){if(c)c.destroy();});
+  }
+  chartReg[cid] = {};
+
+  // 1. Doughnut
+  var dEl = document.getElementById('ch_d_'+cid);
+  if(dEl){
+    chartReg[cid].d = new Chart(dEl,{
+      type:'doughnut',
+      data:{labels:['Confidence','Remaining'],
+        datasets:[{data:[conf,100-conf],backgroundColor:[col,'rgba(255,255,255,.04)'],borderWidth:0}]},
+      options:{...CD, cutout:'70%',
+        plugins:{...CD.plugins, legend:{display:false}}},
+      plugins:[{id:'ct'+cid, afterDraw:function(ch){
+        var ctx=ch.ctx, cx=ch.chartArea.left+(ch.chartArea.right-ch.chartArea.left)/2,
+            cy=ch.chartArea.top+(ch.chartArea.bottom-ch.chartArea.top)/2;
+        ctx.save();
+        ctx.font='bold 22px Clash Display,sans-serif'; ctx.fillStyle=col;
+        ctx.textAlign='center'; ctx.textBaseline='middle';
+        ctx.fillText(conf+'%',cx,cy-6);
+        ctx.font='11px Satoshi,sans-serif'; ctx.fillStyle='#6b7194';
+        ctx.fillText(h.level,cx,cy+12); ctx.restore();
+      }}]
+    });
+  }
+
+  // 2. Horizontal bar — per-feature risk
+  var bEl = document.getElementById('ch_b_'+cid);
+  if(bEl){
+    var bKeys  = ['screen','social','weekend','sleep','gaming','notif','opens','work'];
+    var bNames = ['Screen','Social','Weekend','Sleep','Gaming','Notifs','Opens','Work'];
+    var sR={Low:35,Medium:55,High:75}, iR={No:40,Yes:72};
+    var risks = bKeys.map(function(k){return inp[k]!==undefined?ZONE_RISK[k](inp[k]):0;});
+    risks.push(sR[inp.stress]||55); bNames.push('Stress');
+    risks.push(iR[inp.impact]||55); bNames.push('Impact');
+    chartReg[cid].b = new Chart(bEl,{
+      type:'bar',
+      data:{labels:bNames,datasets:[{label:'Risk %',data:risks,
+        backgroundColor:risks.map(function(r){return r>=75?'rgba(248,113,113,.85)':r>=50?'rgba(251,191,36,.85)':'rgba(52,211,153,.85)';}),
+        borderRadius:5,borderWidth:0}]},
+      options:{...CD, indexAxis:'y',
+        scales:{
+          x:{ticks:{color:'#9999b0',callback:function(v){return v+'%'}},grid:{color:'rgba(255,255,255,.04)'},min:0,max:100},
+          y:{ticks:{color:'#9999b0',font:{size:9}},grid:{display:false}}
+        },
+        plugins:{...CD.plugins,legend:{display:false}}}
+    });
+  }
+
+  // 3. Grouped bar — values vs averages
+  var cEl = document.getElementById('ch_c_'+cid);
+  if(cEl){
+    var ck=['screen','social','gaming','work','sleep','weekend'];
+    var cl=['Screen(h)','Social(h)','Gaming(h)','Work(h)','Sleep(h)','Weekend(h)'];
+    chartReg[cid].c = new Chart(cEl,{
+      type:'bar',
+      data:{labels:cl,datasets:[
+        {label:'Your Value',       data:ck.map(function(k){return inp[k]||0;}),backgroundColor:'rgba(79,110,247,.85)',borderRadius:4,borderWidth:0},
+        {label:'Non-Addicted Avg', data:ck.map(function(k){return FT[k].na;}),backgroundColor:'rgba(52,211,153,.65)',borderRadius:4,borderWidth:0},
+        {label:'Addicted Avg',     data:ck.map(function(k){return FT[k].a;}), backgroundColor:'rgba(248,113,113,.65)',borderRadius:4,borderWidth:0},
+        {label:'Threshold',        data:ck.map(function(k){return FT[k].thresh;}),
+          type:'line',borderColor:'rgba(251,191,36,.9)',borderDash:[5,4],
+          pointRadius:4,pointBackgroundColor:'rgba(251,191,36,.9)',
+          backgroundColor:'transparent',borderWidth:2,tension:0}
+      ]},
+      options:{...CD,
+        scales:{
+          x:{ticks:{color:'#9999b0',font:{size:10}},grid:{color:'rgba(255,255,255,.04)'}},
+          y:{ticks:{color:'#9999b0'},grid:{color:'rgba(255,255,255,.04)'},min:0}
+        },
+        plugins:{...CD.plugins,tooltip:{mode:'index',intersect:false}}}
+    });
+  }
+
+ 
+}
+
+// ── PDF EXPORT (ONE REPORT) ───────────────────────────────────
+window.onePDF = function(id, e){
+  if(e) e.stopPropagation();
+  var rep = getHistory().find(function(h){return String(h.id)===String(id);});
+  if(!rep){alert('Report not found.');return;}
+  var inp=rep.inputs||{}, col=LC[rep.level]||'#7c3aed';
+  var numKeys=['screen','social','gaming','work','sleep','notif','opens','weekend'];
+  var uTotal=numKeys.reduce(function(s,k){return s+(inp[k]!==undefined?parseFloat(inp[k]):0);},0);
+  var rows=numKeys.map(function(k){
+    var cfg=FT[k], uv=inp[k]!==undefined?inp[k]:null;
+    var risky=uv!==null?(k==='sleep'?uv<cfg.thresh:uv>cfg.thresh):false;
+    var cc=risky?'#ef4444':'#16a34a';
+    var st=uv===null?'-':(risky?(k==='sleep'?'Below (risky)':'Above threshold'):(k==='sleep'?'Above (healthy)':'Below threshold'));
+    return '<tr><td>'+cfg.label+'<\/td><td style="color:#888;font-size:11px">('+cfg.na.toFixed(2)+'+'+cfg.a.toFixed(2)+')/2<\/td><td style="color:#5b21b6;font-weight:700">'+cfg.thresh.toFixed(3)+' '+cfg.unit+'<\/td><td style="font-weight:600">'+(uv!==null?uv+' '+cfg.unit:'-')+'<\/td><td style="color:'+cc+';font-size:11px">'+st+'<\/td><\/tr>';
+  }).join('');
+
+  var pWin=window.open('','_blank');
+  pWin.document.write(
+    '<!DOCTYPE html>' +
+    '<html><head>' +
+    '<title>PhoneCheck AI Report<\/title>' +
+    '<style>' +
+    'body{font-family:Arial,sans-serif;max-width:800px;margin:0 auto;padding:32px;color:#1a1a2e}' +
+    'h1{color:#3b0764;font-size:22px;margin-bottom:4px}' +
+    '.sub{color:#666;font-size:12px;margin-bottom:24px}' +
+    '.hero{display:flex;gap:16px;margin-bottom:24px;flex-wrap:wrap}' +
+    '.m{flex:1;min-width:120px;border:2px solid '+col+';border-radius:10px;padding:14px;text-align:center}' +
+    '.mv{font-size:24px;font-weight:900;color:'+col+'}' +
+    '.ml{font-size:11px;color:#888;margin-top:4px}' +
+    '.st{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:#888;margin:20px 0 8px;border-bottom:1px solid #eee;padding-bottom:5px}' +
+    '.ig{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-bottom:8px}' +
+    '.ic{background:#f8f7ff;border-radius:7px;padding:8px}' +
+    '.il{font-size:10px;color:#888;margin-bottom:2px}' +
+    '.iv{font-size:13px;font-weight:700}' +
+    'table{width:100%;border-collapse:collapse;font-size:12px}' +
+    'th{text-align:left;padding:7px 8px;background:#f3f0ff;color:#4c1d95;font-size:10px}' +
+    'td{padding:7px 8px;border-bottom:1px solid #f0f0f0}' +
+    '.tr td{border-top:2px solid #7c3aed;font-weight:700;background:#faf5ff}' +
+    '.ft{margin-top:28px;text-align:center;font-size:10px;color:#aaa;border-top:1px solid #eee;padding-top:12px}' +
+    '<\/style>' +
+    '<\/head>' +
+    '<body>' +
+    '<h1>PhoneCheck AI - Addiction Report<\/h1>' +
+    '<div class="sub">Generated: '+rep.date+' | Design Thinking &amp; Societal Project<\/div>' +
+    '<div class="hero">' +
+      '<div class="m"><div class="mv">'+rep.confidence+'%<\/div><div class="ml">Confidence<\/div><\/div>' +
+      '<div class="m"><div class="mv">'+rep.level+'<\/div><div class="ml">Level<\/div><\/div>' +
+      '<div class="m"><div class="mv">'+(rep.riskScore||'-')+'/100<\/div><div class="ml">Risk Score<\/div><\/div>' +
+      '<div class="m"><div class="mv">'+(rep.isAddicted?'Addicted':'Healthy')+'<\/div><div class="ml">Result<\/div><\/div>' +
+    '<\/div>' +
+    '<div class="st">Input Values<\/div>' +
+    '<div class="ig">' +
+    [['Screen',(inp.screen!==undefined?inp.screen+'h':'-')],['Social',(inp.social!==undefined?inp.social+'h':'-')],
+     ['Sleep',(inp.sleep!==undefined?inp.sleep+'h':'-')],['Weekend',(inp.weekend!==undefined?inp.weekend+'h':'-')],
+     ['Gaming',(inp.gaming!==undefined?inp.gaming+'h':'-')],['Work',(inp.work!==undefined?inp.work+'h':'-')],
+     ['Notifs',(inp.notif!==undefined?inp.notif+'/day':'-')],['Opens',(inp.opens!==undefined?inp.opens+'/day':'-')],
+     ['Stress',inp.stress||'-'],['Impact',inp.impact||'-'],
+     ['Age',(inp.age!==undefined?inp.age+'yrs':'-')],['Gender',inp.gender||'-']
+    ].map(function(c){return '<div class="ic"><div class="il">'+c[0]+'<\/div><div class="iv">'+c[1]+'<\/div><\/div>';}).join('') +
+    '<\/div>' +
+    '<div class="st">Threshold Frequency - (Non-Addicted Avg + Addicted Avg) / 2<\/div>' +
+    '<table><thead><tr><th>Feature<\/th><th>Formula<\/th><th>Threshold<\/th><th>Your Value<\/th><th>Status<\/th><\/tr><\/thead>' +
+    '<tbody>'+rows+'<tr class="tr"><td colspan="2">TOTAL THRESHOLD SUM<\/td><td>288.733<\/td><td colspan="2">Your total: '+uTotal.toFixed(1)+'<\/td><\/tr><\/tbody><\/table>' +
+    '<div class="ft">PhoneCheck AI - Design Thinking &amp; Societal Project - Smartphone Addiction Predictor using ML<\/div>' +
+    '<\/body><\/html>'
+  );
+  pWin.document.close();
+  setTimeout(function(){pWin.print();},500);
+};
+
+// ── EXPORT ALL PDF ────────────────────────────────────────────
+window.exportAllPDF = function(){
+  var hist=getHistory();
+  if(hist.length===0){alert('No reports to export.');return;}
+  hist.forEach(function(h){
+    var card=document.getElementById('card_'+h.id);
+    var body=document.getElementById('body_'+h.id);
+    if(card&&body&&!card.classList.contains('expanded')){
+      card.classList.add('expanded');
+      if(!body.innerHTML.trim()) body.innerHTML=buildBody(h);
+      body.style.display='block';
+    }
+  });
+  setTimeout(function(){window.print();},600);
+};
+
+// ── FILTER / CLEAR / DELETE ───────────────────────────────────
+window.setFilter=function(f){currentFilter=f;renderPage();};
+window.clearAll=function(){
+  var hist=getHistory();
+  if(!confirm('Delete all '+hist.length+' saved reports? This cannot be undone.'))return;
+  localStorage.removeItem(HKEY); renderPage();
+};
+window.deleteOne=function(id,e){
+  e.stopPropagation();
+  if(!confirm('Delete this report?'))return;
+  var hist=getHistory().filter(function(h){return String(h.id)!==String(id);});
+  localStorage.setItem(HKEY,JSON.stringify(hist)); renderPage();
+};
+
+// ── INIT ──────────────────────────────────────────────────────
+window.onload=function(){renderPage();};
+</script>
+</body>
+</html>

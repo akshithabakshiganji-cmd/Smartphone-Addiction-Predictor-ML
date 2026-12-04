@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Dashboard — smartphone Addiction Predictor-ML</title>
+<link href="https://fonts.googleapis.com/css2?family=Clash+Display:wght@400;600;700&family=Satoshi:wght@300;400;500;700&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="dataset.js"></script>
+<script src="ml-engine.js"></script>
+<style>
+:root{--bg:#060810;--s1:#0d0f1a;--s2:#141726;--border:rgba(255,255,255,0.06);--a1:#4f6ef7;--a2:#e056a0;--a3:#34d399;--text:#dde1f5;--muted:#6b7194}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:'Satoshi',sans-serif}
+body::before{content:'';position:fixed;inset:0;z-index:0;background-image:radial-gradient(ellipse 60% 40% at 80% 10%,rgba(224,86,160,.07) 0%,transparent 60%);pointer-events:none}
+nav{position:sticky;top:0;z-index:100;display:flex;align-items:center;justify-content:space-between;padding:18px 60px;background:rgba(6,8,16,.9);backdrop-filter:blur(24px);border-bottom:1px solid var(--border)}
+.logo{font-family:'Clash Display',sans-serif;font-size:1.2rem;font-weight:700;background:linear-gradient(135deg,var(--a1),var(--a2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;text-decoration:none}
+.nav-links{display:flex;gap:4px}.nav-links a{text-decoration:none;color:var(--muted);font-size:.875rem;padding:7px 14px;border-radius:8px;transition:all .2s}
+.nav-links a:hover{color:var(--text);background:var(--s2)}.nav-links a.active{color:var(--text)}
+.wrap{position:relative;z-index:1;max-width:1200px;margin:0 auto;padding:56px 20px 100px}
+.pg-tag{font-size:.72rem;letter-spacing:.15em;text-transform:uppercase;color:var(--a2);margin-bottom:10px}
+.pg-title{font-family:'Clash Display',sans-serif;font-size:clamp(2rem,5vw,2.8rem);font-weight:700;margin-bottom:10px}
+.pg-sub{color:var(--muted);max-width:520px;line-height:1.6;margin-bottom:48px}
+/* KPI */
+.kpi-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:28px}
+.kpi{background:var(--s1);border:1px solid var(--border);border-radius:16px;padding:22px;transition:all .25s}
+.kpi:hover{border-color:rgba(79,110,247,.3);transform:translateY(-2px)}
+.kpi-i{font-size:1.4rem;margin-bottom:10px}
+.kpi-v{font-family:'Clash Display',sans-serif;font-size:2rem;font-weight:700;background:linear-gradient(135deg,var(--a1),var(--a2));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.kpi-l{color:var(--muted);font-size:.78rem;margin-top:4px}
+/* CHARTS */
+.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:16px;margin-bottom:28px}
+.cc{background:var(--s1);border:1px solid var(--border);border-radius:16px;padding:28px}
+.cc.wide{grid-column:1/-1}
+.cc-t{font-family:'Clash Display',sans-serif;font-weight:700;font-size:1rem;margin-bottom:4px}
+.cc-s{color:var(--muted);font-size:.78rem;margin-bottom:24px}
+.ch{position:relative;height:260px}
+.ch.tall{height:320px}
+/* FEATURE IMPORTANCE */
+.fi-row{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.fi-lbl{width:185px;font-size:.83rem;flex-shrink:0}
+.fi-track{flex:1;height:7px;background:var(--s2);border-radius:7px;overflow:hidden}
+.fi-bar{height:100%;background:linear-gradient(90deg,var(--a1),var(--a2));border-radius:7px;transition:width 1.2s ease;width:0%}
+.fi-pct{width:38px;text-align:right;font-size:.78rem;color:var(--muted)}
+/* MODEL METRICS */
+.mm{background:var(--s1);border:1px solid var(--border);border-radius:16px;padding:28px;margin-bottom:28px}
+.mm-t{font-family:'Clash Display',sans-serif;font-weight:700;font-size:1.05rem;margin-bottom:20px}
+.mm-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:24px}
+.mg{background:var(--s2);border:1px solid var(--border);border-radius:12px;padding:18px;text-align:center}
+.mg-v{font-family:'Clash Display',sans-serif;font-size:1.7rem;font-weight:700;margin-bottom:4px}
+.mg-l{color:var(--muted);font-size:.72rem}
+.mg-d{font-size:.7rem;color:var(--muted);margin-top:6px;font-style:italic}
+/* CONFUSION MATRIX */
+.cm-wrap{margin-top:4px}
+.cm-lbl{font-size:.8rem;color:var(--muted);font-weight:600;margin-bottom:12px}
+.cm{display:grid;grid-template-columns:1fr 1fr;gap:8px;max-width:380px}
+.cell{padding:16px;border-radius:10px;text-align:center}
+.tp{background:rgba(52,211,153,.12);border:1px solid rgba(52,211,153,.25)}
+.tn{background:rgba(52,211,153,.07);border:1px solid rgba(52,211,153,.15)}
+.fp{background:rgba(248,113,113,.07);border:1px solid rgba(248,113,113,.15)}
+.fn{background:rgba(248,113,113,.12);border:1px solid rgba(248,113,113,.25)}
+.cn{font-family:'Clash Display',sans-serif;font-size:1.5rem;font-weight:700}
+.cl{font-size:.68rem;color:var(--muted);margin-top:4px}
+/* ═══ HISTORY SECTION ═══ */
+.hist-section{background:var(--s1);border:1px solid var(--border);border-radius:16px;padding:28px;margin-bottom:28px}
+.hist-title{font-family:'Clash Display',sans-serif;font-weight:700;font-size:1.05rem;margin-bottom:4px}
+.hist-sub{color:var(--muted);font-size:.8rem;margin-bottom:20px}
+/* Summary stats row */
+.hist-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:24px}
+.hs{background:var(--s2);border:1px solid var(--border);border-radius:12px;padding:16px;text-align:center}
+.hs-v{font-family:'Clash Display',sans-serif;font-size:1.6rem;font-weight:700;margin-bottom:4px}
+.hs-l{color:var(--muted);font-size:.72rem}
+/* Report cards */
+.hist-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.hist-count{font-size:.8rem;color:var(--muted)}
+.btn-clear{background:rgba(248,113,113,.1);border:1px solid rgba(248,113,113,.25);color:#f87171;font-family:'Satoshi',sans-serif;font-size:.75rem;padding:6px 14px;border-radius:8px;cursor:pointer;transition:all .2s}
+.btn-clear:hover{background:rgba(248,113,113,.2)}
+.report-card{background:var(--s2);border:1px solid var(--border);border-radius:14px;padding:20px;margin-bottom:12px;transition:border-color .2s;animation:fadeIn .3s ease}
+.report-card:hover{border-color:rgba(79,110,247,.3)}
+.rc-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:14px;flex-wrap:wrap;gap:8px}
+.rc-verdict{font-weight:700;font-size:.95rem;margin-bottom:3px}
+.rc-date{color:var(--muted);font-size:.75rem}
+.rc-badges{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.rc-badge{font-size:.72rem;font-weight:700;padding:4px 12px;border-radius:100px;letter-spacing:.05em}
+.rc-num{color:var(--muted);font-size:.72rem}
+/* Confidence bar */
+.conf-wrap{margin-bottom:14px}
+.conf-top{display:flex;justify-content:space-between;font-size:.72rem;color:var(--muted);margin-bottom:5px}
+.conf-track{height:6px;background:var(--bg);border-radius:6px;overflow:hidden}
+.conf-fill{height:100%;border-radius:6px;transition:width 1.2s ease}
+/* Input grid */
+.inp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:6px}
+.inp-cell{background:var(--bg);border-radius:8px;padding:8px 10px;font-size:.72rem}
+.inp-lbl{color:var(--muted);margin-bottom:2px}
+.inp-val{font-weight:600;font-size:.82rem}
+/* Empty state */
+.empty-state{text-align:center;padding:56px 20px}
+.empty-icon{font-size:3rem;margin-bottom:12px}
+.empty-title{font-family:'Clash Display',sans-serif;font-size:1.1rem;font-weight:700;margin-bottom:8px}
+.empty-sub{color:var(--muted);font-size:.88rem;margin-bottom:24px;line-height:1.6}
+.btn-go{display:inline-block;background:linear-gradient(135deg,var(--a1),#3a56d4);color:#fff;text-decoration:none;padding:12px 28px;border-radius:10px;font-size:.9rem;font-weight:600}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:768px){nav{padding:16px 20px}.charts{grid-template-columns:1fr}.cm{max-width:100%}}
+</style>
+</head>
+<body>
+<nav>
+  <a href="index.html" class="logo">Smartphone Addiction Predictor-ML</a>
+  <div class="nav-links">
+    <a href="index.html">Home</a>
+    <a href="predictor.html">Predict</a>
+    <a href="dashboard.html" class="active">Dashboard</a>
+  </div>
+</nav>
+<div class="wrap">
+  <div class="pg-tag">Data Insights &amp; Test History</div>
+  <h1 class="pg-title">Analytics Dashboard</h1>
+  <p class="pg-sub">Dataset statistics, ML model performance, and your complete personal test history — all stored locally in your browser.</p>
+
+  <!-- KPI ROW -->
+  <div class="kpi-row">
+    <div class="kpi"><div class="kpi-i">🗂️</div><div class="kpi-v">7,500</div><div class="kpi-l">Total Dataset Records</div></div>
+    <div class="kpi"><div class="kpi-i">⚡</div><div class="kpi-v" id="kpiAcc">—</div><div class="kpi-l">Model Accuracy</div></div>
+    <div class="kpi"><div class="kpi-i">📱</div><div class="kpi-v">7.5h</div><div class="kpi-l">Avg Screen Time</div></div>
+    <div class="kpi"><div class="kpi-i">🚨</div><div class="kpi-v">70.8%</div><div class="kpi-l">Addiction Rate</div></div>
+    <div class="kpi"><div class="kpi-i">📋</div><div class="kpi-v" id="kpiTests">0</div><div class="kpi-l">Your Saved Tests</div></div>
+    <div class="kpi"><div class="kpi-i">🔢</div><div class="kpi-v">288.73</div><div class="kpi-l">Total Threshold Sum</div></div>
+  </div>
+
+  <!-- CHARTS -->
+  <div class="charts">
+    <div class="cc"><div class="cc-t">Addiction Level Distribution</div><div class="cc-s">Breakdown of all 7,500 users by severity</div><div class="ch"><canvas id="cAdd"></canvas></div></div>
+    <div class="cc"><div class="cc-t">Stress Level Distribution</div><div class="cc-s">Low / Medium / High across all users</div><div class="ch"><canvas id="cStr"></canvas></div></div>
+    <div class="cc"><div class="cc-t">Age Group Distribution</div><div class="cc-s">Which age groups are represented in dataset</div><div class="ch"><canvas id="cAge"></canvas></div></div>
+    <div class="cc"><div class="cc-t">Gender Distribution</div><div class="cc-s">Demographic breakdown of dataset</div><div class="ch"><canvas id="cGen"></canvas></div></div>
+    <div class="cc wide"><div class="cc-t">Average Screen Time by Addiction Level</div><div class="cc-s">How daily phone usage correlates with addiction severity — key insight from dataset</div><div class="ch tall"><canvas id="cST"></canvas></div></div>
+  </div>
+
+  <!-- MODEL METRICS -->
+  <div class="mm" id="modelMetrics">
+    <div class="mm-t">🤖 Neural Network Performance</div>
+    <div id="mmContent"><div style="color:var(--muted);font-size:.9rem;padding:20px 0">Train the model first on the <a href="predictor.html" style="color:var(--a1)">Predictor page</a> to see metrics here.</div></div>
+  </div>
+
+  <!-- FEATURE IMPORTANCE -->
+  <div class="cc" style="margin-bottom:28px">
+    <div class="cc-t">Feature Importance</div>
+    <div class="cc-s" style="margin-bottom:20px">Relative contribution of each feature to the addiction prediction</div>
+    <div id="fiList"></div>
+  </div>
+
+  <!-- ═══ TEST HISTORY ═══ -->
+  <div class="hist-section">
+    <div class="hist-title">📋 Your Test History</div>
+    <div class="hist-sub">Every prediction you run on the Predictor page is automatically saved here using browser localStorage. Your data never leaves your device.</div>
+    <div id="histContent"></div>
+  </div>
+</div>
+
+<script>
+window.onload = function() {
+  const HK = 'phonecheck_history_v2';
+  const CD = {
+    responsive:true, maintainAspectRatio:false,
+    plugins:{ legend:{ labels:{ color:'#9999b0', font:{ family:'Satoshi' } } } }
+  };
+  const COLS = {
+    green:'rgba(52,211,153,.8)', amber:'rgba(251,191,36,.8)',
+    violet:'rgba(79,110,247,.8)', red:'rgba(248,113,113,.8)',
+    cyan:'rgba(6,182,212,.8)', orange:'rgba(251,146,60,.8)'
+  };
+  const LC = { None:'#34d399', Mild:'#fbbf24', Moderate:'#fb923c', Severe:'#f87171' };
+  const LB = { None:'rgba(52,211,153,.15)', Mild:'rgba(251,191,36,.15)', Moderate:'rgba(251,146,60,.15)', Severe:'rgba(248,113,113,.15)' };
+
+  // ── CHARTS ──────────────────────────────────────────────
+  new Chart(document.getElementById('cAdd'),{
+    type:'doughnut',
+    data:{ labels:['None','Mild','Moderate','Severe'],
+      datasets:[{ data:[819,1373,2874,2434],
+        backgroundColor:[COLS.green,COLS.amber,COLS.violet,COLS.red],
+        borderWidth:2, borderColor:'#0d0f1a' }] },
+    options:{ ...CD, cutout:'62%' }
+  });
+  new Chart(document.getElementById('cStr'),{
+    type:'doughnut',
+    data:{ labels:['Low','Medium','High'],
+      datasets:[{ data:[2503,2437,2560],
+        backgroundColor:[COLS.green,COLS.amber,COLS.red],
+        borderWidth:2, borderColor:'#0d0f1a' }] },
+    options:{ ...CD, cutout:'62%' }
+  });
+  new Chart(document.getElementById('cAge'),{
+    type:'bar',
+    data:{ labels:['18-20','21-24','25-28','29-32','33+'],
+      datasets:[{ label:'Users', data:[1120,1747,1823,1658,1152],
+        backgroundColor:[COLS.violet,COLS.cyan,COLS.amber,COLS.red,COLS.green],
+        borderRadius:8, borderWidth:0 }] },
+    options:{ ...CD, scales:{
+      x:{ ticks:{color:'#9999b0'}, grid:{color:'rgba(255,255,255,.04)'} },
+      y:{ ticks:{color:'#9999b0'}, grid:{color:'rgba(255,255,255,.04)'} }
+    }}
+  });
+  new Chart(document.getElementById('cGen'),{
+    type:'pie',
+    data:{ labels:['Male','Female','Other'],
+      datasets:[{ data:[2553,2461,2486],
+        backgroundColor:[COLS.violet,COLS.cyan,COLS.amber],
+        borderWidth:2, borderColor:'#0d0f1a' }] },
+    options:{ ...CD }
+  });
+  new Chart(document.getElementById('cST'),{
+    type:'bar',
+    data:{ labels:['None (< 5h)','Mild (5–7h)','Moderate (7–9h)','Severe (> 9h)'],
+      datasets:[{ label:'Avg Screen Time (hrs/day)', data:[4.52,5.54,8.35,8.60],
+        backgroundColor:[COLS.green,COLS.amber,COLS.violet,COLS.red],
+        borderRadius:10, borderWidth:0 }] },
+    options:{ ...CD,
+      scales:{
+        x:{ ticks:{color:'#9999b0',font:{size:13}}, grid:{display:false} },
+        y:{ ticks:{color:'#9999b0', callback:v=>v+'h'}, grid:{color:'rgba(255,255,255,.04)'}, min:0, max:12 }
+      },
+      plugins:{ ...CD.plugins, tooltip:{ callbacks:{ label:c=>' '+c.raw+' hrs/day' } } }
+    }
+  });
+
+  // ── FEATURE IMPORTANCE ────────────────────────────────
+  const feats = [
+    {n:'Daily Screen Time',v:92},{n:'Social Media Hours',v:86},
+    {n:'Weekend Screen Time',v:79},{n:'Sleep Hours',v:74},
+    {n:'Stress Level',v:68},{n:'App Opens/Day',v:63},
+    {n:'Notifications/Day',v:57},{n:'Academic Impact',v:51},
+    {n:'Gaming Hours',v:44},{n:'Work/Study Hours',v:37},
+    {n:'Age',v:29},{n:'Gender',v:19},
+  ];
+  document.getElementById('fiList').innerHTML = feats.map(f =>
+    '<div class="fi-row"><div class="fi-lbl">'+f.n+'</div><div class="fi-track"><div class="fi-bar" data-w="'+f.v+'%"></div></div><div class="fi-pct">'+f.v+'%</div></div>'
+  ).join('');
+  setTimeout(function(){
+    document.querySelectorAll('.fi-bar').forEach(function(b){ b.style.width = b.dataset.w; });
+  }, 300);
+
+  // ── MODEL METRICS ────────────────────────────────────
+  if (ModelManager.isTrained()) {
+    const m = ModelManager.getMetrics();
+    if (m) {
+      document.getElementById('kpiAcc').textContent = m.accuracy + '%';
+      document.getElementById('mmContent').innerHTML =
+        '<div class="mm-grid">' +
+          '<div class="mg"><div class="mg-v" style="color:#34d399">'+m.accuracy+'%</div><div class="mg-l">Accuracy</div><div class="mg-d">Overall correct predictions</div></div>' +
+          '<div class="mg"><div class="mg-v" style="color:#4f6ef7">'+m.precision+'%</div><div class="mg-l">Precision</div><div class="mg-d">Correct among predicted addicted</div></div>' +
+          '<div class="mg"><div class="mg-v" style="color:#a78bfa">'+m.recall+'%</div><div class="mg-l">Recall</div><div class="mg-d">Actual addicted cases found</div></div>' +
+          '<div class="mg"><div class="mg-v" style="color:#fbbf24">'+m.trainSize+'</div><div class="mg-l">Training Records</div><div class="mg-d">80% of dataset used</div></div>' +
+          '<div class="mg"><div class="mg-v" style="color:#fb923c">'+m.testSize+'</div><div class="mg-l">Test Records</div><div class="mg-d">20% held back for eval</div></div>' +
+          '<div class="mg"><div class="mg-v" style="color:#e056a0">'+new Date(m.trainedAt).toLocaleDateString()+'</div><div class="mg-l">Trained On</div><div class="mg-d">Saved to localStorage</div></div>' +
+        '</div>' +
+        '<div class="cm-wrap">' +
+          '<div class="cm-lbl">Confusion Matrix (on test set)</div>' +
+          '<div class="cm">' +
+            '<div class="cell tp"><div class="cn" style="color:#34d399">'+m.tp+'</div><div class="cl">True Positive — Correctly said Addicted</div></div>' +
+            '<div class="cell fp"><div class="cn" style="color:#f87171">'+m.fp+'</div><div class="cl">False Positive — Wrongly said Addicted</div></div>' +
+            '<div class="cell fn"><div class="cn" style="color:#f87171">'+m.fn+'</div><div class="cl">False Negative — Missed an addiction</div></div>' +
+            '<div class="cell tn"><div class="cn" style="color:#34d399">'+m.tn+'</div><div class="cl">True Negative — Correctly said Not Addicted</div></div>' +
+          '</div>' +
+        '</div>';
+    }
+  }
+
+  // ══ HISTORY ══════════════════════════════════════════
+  function renderHistory() {
+    var history = [];
+    try { history = JSON.parse(localStorage.getItem(HK) || '[]'); } catch(e) { history = []; }
+
+    // Update KPI
+    document.getElementById('kpiTests').textContent = history.length;
+
+    var el = document.getElementById('histContent');
+
+    // Empty state
+    if (history.length === 0) {
+      el.innerHTML =
+        '<div class="empty-state">' +
+          '<div class="empty-icon">📋</div>' +
+          '<div class="empty-title">No tests recorded yet</div>' +
+          '<div class="empty-sub">Every time you run a prediction on the Predictor page,<br/>the result is automatically saved here.</div>' +
+          '<a href="predictor.html" class="btn-go">🧠 Take Your First Test →</a>' +
+        '</div>';
+      return;
+    }
+
+    // Summary stats
+    var addCount  = history.filter(function(h){ return h.isAddicted; }).length;
+    var avgConf   = (history.reduce(function(s,h){ return s + parseFloat(h.confidence); }, 0) / history.length).toFixed(1);
+    var avgRisk   = Math.round(history.reduce(function(s,h){ return s + (h.riskScore||0); }, 0) / history.length);
+    var latestLvl = history[0].level;
+    var latestCol = LC[latestLvl] || '#a78bfa';
+
+    var statsHtml =
+      '<div class="hist-stats">' +
+        '<div class="hs"><div class="hs-v" style="color:var(--a1)">'+history.length+'</div><div class="hs-l">Total Tests</div></div>' +
+        '<div class="hs"><div class="hs-v" style="color:'+latestCol+'">'+latestLvl+'</div><div class="hs-l">Latest Result</div></div>' +
+        '<div class="hs"><div class="hs-v" style="color:#f87171">'+addCount+'</div><div class="hs-l">Times Addicted</div></div>' +
+        '<div class="hs"><div class="hs-v" style="color:#fb923c">'+avgConf+'%</div><div class="hs-l">Avg Confidence</div></div>' +
+        '<div class="hs"><div class="hs-v" style="color:var(--cyan,#06b6d4)">'+avgRisk+'/100</div><div class="hs-l">Avg Risk Score</div></div>' +
+      '</div>';
+
+    var headerHtml =
+      '<div class="hist-header">' +
+        '<div class="hist-count">'+history.length+' report'+( history.length > 1 ? 's' : '')+' — newest first</div>' +
+        '<button class="btn-clear" onclick="clearHistory()">🗑️ Clear All</button>' +
+      '</div>';
+
+    // Build each report card
+    var cardsHtml = history.map(function(h, idx) {
+      var lc  = LC[h.level]  || '#a78bfa';
+      var lb  = LB[h.level]  || 'rgba(124,58,237,.15)';
+      var pct = parseFloat(h.confidence);
+      var inp = h.inputs || {};
+      var verdict = h.isAddicted ? '⚠️ Addiction Detected' : '✅ Healthy Pattern';
+
+      var inputCells = [
+        inp.screen   !== undefined ? '<div class="inp-cell"><div class="inp-lbl">📱 Screen</div><div class="inp-val">'+inp.screen+'h</div></div>' : '',
+        inp.social   !== undefined ? '<div class="inp-cell"><div class="inp-lbl">📲 Social</div><div class="inp-val">'+inp.social+'h</div></div>' : '',
+        inp.sleep    !== undefined ? '<div class="inp-cell"><div class="inp-lbl">😴 Sleep</div><div class="inp-val">'+inp.sleep+'h</div></div>' : '',
+        inp.weekend  !== undefined ? '<div class="inp-cell"><div class="inp-lbl">📅 Weekend</div><div class="inp-val">'+inp.weekend+'h</div></div>' : '',
+        inp.gaming   !== undefined ? '<div class="inp-cell"><div class="inp-lbl">🎮 Gaming</div><div class="inp-val">'+inp.gaming+'h</div></div>' : '',
+        inp.notif    !== undefined ? '<div class="inp-cell"><div class="inp-lbl">🔔 Notifs</div><div class="inp-val">'+inp.notif+'</div></div>' : '',
+        inp.opens    !== undefined ? '<div class="inp-cell"><div class="inp-lbl">📊 Opens</div><div class="inp-val">'+inp.opens+'</div></div>' : '',
+        inp.stress   !== undefined ? '<div class="inp-cell"><div class="inp-lbl">😰 Stress</div><div class="inp-val">'+inp.stress+'</div></div>' : '',
+        inp.impact   !== undefined ? '<div class="inp-cell"><div class="inp-lbl">🎓 Impact</div><div class="inp-val">'+inp.impact+'</div></div>' : '',
+        (inp.age && inp.gender) ? '<div class="inp-cell"><div class="inp-lbl">👤 Age/Gender</div><div class="inp-val">'+inp.age+'y '+inp.gender+'</div></div>' : '',
+      ].join('');
+
+      return '<div class="report-card">' +
+        '<div class="rc-header">' +
+          '<div>' +
+            '<div class="rc-verdict">'+verdict+'</div>' +
+            '<div class="rc-date">🕐 '+h.date+'</div>' +
+          '</div>' +
+          '<div class="rc-badges">' +
+            '<span class="rc-badge" style="background:'+lb+';color:'+lc+'">'+h.level+'</span>' +
+            '<span class="rc-badge" style="background:rgba(79,110,247,.12);color:#818cf8">Risk: '+(h.riskScore||'—')+'/100</span>' +
+            '<span class="rc-num">#'+(history.length - idx)+'</span>' +
+          '</div>' +
+        '</div>' +
+        '<div class="conf-wrap">' +
+          '<div class="conf-top"><span>Addiction Confidence</span><span style="color:'+lc+';font-weight:700">'+h.confidence+'%</span></div>' +
+          '<div class="conf-track"><div class="conf-fill" style="width:'+pct+'%;background:'+lc+'"></div></div>' +
+        '</div>' +
+        '<div class="inp-grid">'+inputCells+'</div>' +
+      '</div>';
+    }).join('');
+
+    el.innerHTML = statsHtml + headerHtml + cardsHtml;
+  }
+
+  // Clear all history
+  window.clearHistory = function() {
+    if (confirm('Delete all ' + (JSON.parse(localStorage.getItem(HK)||'[]')).length + ' test reports? This cannot be undone.')) {
+      localStorage.removeItem(HK);
+      renderHistory();
+    }
+  };
+
+  renderHistory();
+
+}; // end window.onload
+</script>
+</body>
+</html>
